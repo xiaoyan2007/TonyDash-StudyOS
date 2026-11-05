@@ -15,7 +15,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QFileDialog, QHBoxLayout, QHeaderView, QLineEdit, QScrollArea,
-    QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QSizePolicy, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from ..common import paths
@@ -110,6 +110,9 @@ class WordbookPage(QWidget):
         self.table.itemSelectionChanged.connect(self._on_select)
         lay.addWidget(self.table, 1)
 
+        # 空态提示：居于表格同位置（表格隐藏时显示）。注意用 QSizeHint 固定
+        # 对齐行为 —— QLabel(wordWrap=True) + AlignCenter 会被布局当成
+        # 可扩展高度，把后面的控件行挤到卡片中间（bug：排序/按钮行不贴搜索框）。
         self.hint = self.kit.text(
             "单词本还是空的。\n\n去「词典查询」页查一个词，点「收藏到单词本」，"
             "音标、释义、例句和发音会一起存到本地。",
@@ -117,8 +120,12 @@ class WordbookPage(QWidget):
             self.theme.C_MUTED,
             wrap=True,
         )
-        self.hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.hint.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        self.hint.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.hint.setVisible(False)  # 初始由 refresh() 决定
         lay.addWidget(self.hint)
+        # 空态时撑开剩余空间：按钮行紧贴搜索框，status 永远贴底
+        lay.addStretch(1)
 
         self.status = self.kit.text("", 11, self.theme.C_MUTED, wrap=True)
         lay.addWidget(self.status)

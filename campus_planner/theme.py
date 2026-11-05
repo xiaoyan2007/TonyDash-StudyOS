@@ -591,7 +591,7 @@ QSlider::handle:horizontal {
     border: 2px solid $BLUE;
 }
 QToolTip {
-    background: $POPUP;
+    background: $POPUP_SOLID;
     color: $TEXT;
     border: 1px solid $POPUP_BORDER;
     border-radius: 8px;
