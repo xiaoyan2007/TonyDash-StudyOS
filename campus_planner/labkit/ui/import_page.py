@@ -41,12 +41,23 @@ _OCR_STATE: tuple[bool, str] | None = None
 def ocr_state(refresh: bool = False) -> tuple[bool, str]:
     """截图识别可用性。
 
-    主程序里走 :mod:`campus_planner.lab_ocr`（子进程 + ``lab/.venv``）；
-    单独在 lab 里跑时退回落回 ``api.ocr_status()``。探测失败一律降级成
-    ``(False, 说明)``，绝不让导入页因为 OCR 挂掉而开不起来。
+    探测顺序：① 下载安装的 OCR 组件目录（%APPDATA% 运行时）；
+    ② 开发机 ``lab/.venv``（子进程）。都没有 → ``(False, 说明)``，
+    绝不让导入页因为 OCR 挂掉而开不起来。
     """
     global _OCR_STATE
     if _OCR_STATE is None or refresh:
+        try:
+            from campus_planner import ocr_env
+
+            if ocr_env.activate_runtime():
+                # 下载组件在 sys.path 里了：直接进程内验证 RapidOCR 可导入
+                from rapidocr_onnxruntime import RapidOCR  # noqa: F401
+
+                _OCR_STATE = (True, "RapidOCR 可用（内置下载组件）")
+                return _OCR_STATE
+        except Exception:  # noqa: BLE001 - 下载组件不可用就继续探测 venv
+            pass
         try:
             from campus_planner import lab_ocr
 
@@ -106,8 +117,12 @@ class _ImportWorker(QObject):
 
     @staticmethod
     def _recognize_all(images: list[Path], on_progress):
-        """一次子进程识别多张截图，再合并成一份结果（进度 0~1 全程连续）。"""
-        from campus_planner import lab_ocr
+        """一次进程识别多张截图，再合并成一份结果（进度 0~1 全程连续）。
+
+        有下载安装的 OCR 组件 → 进程内直接识别（无子进程开销）；
+        否则回退 ``lab/.venv`` 子进程（开发机路径）。
+        """
+        from campus_planner import lab_ocr, ocr_env
         from ..ttimport.merge import merge_results
 
         class _State:
@@ -120,7 +135,13 @@ class _ImportWorker(QObject):
             state.eta_text = ""
             on_progress(state)
 
-        results = lab_ocr.recognize_many(images, progress=report)
+        if ocr_env.activate_runtime():
+            # 进程内：runtime 已在 sys.path（ocr_state 探测时已验证可导入）
+            results = [
+                ocr_env.recognize_inprocess(img, progress=report) for img in images
+            ]
+        else:
+            results = lab_ocr.recognize_many(images, progress=report)
         if len(results) == 1:
             return results[0]
         return merge_results(results, source="merged")
@@ -314,6 +335,11 @@ class ImportPage(QWidget):
     def pick_image(self) -> None:
         ready, reason = ocr_state()
         if not ready:
+            # OCR 组件缺失 → 通知宿主启动自动安装（下载中心），而不是只弹提示
+            want = self.window().property("install_ocr")
+            if callable(want):
+                want()
+                return
             self._warn("截图识别不可用", reason)
             return
         file, _ = QFileDialog.getOpenFileName(self, "选择课表截图", str(paths.SAMPLE_DIR),

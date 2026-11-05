@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
     QStackedWidget, QTimeEdit, QVBoxLayout, QWidget,
 )
 
-from . import core, dialogs, onboarding, schedule_import, theme, widgets
+from . import core, dialogs, ocr_download_ui, onboarding, schedule_import, theme, widgets
 from .about_dialogs import AboutDialog
 from .pages import common, exams, home, schedule, settings, todo, wordbook
 
@@ -135,6 +135,10 @@ class MainWindow(QWidget):
         self._glass_ver = -1
         self._radius = 18
         self._toast = widgets.ToastHost(self)
+        # 「识别截图」缺 OCR 组件时，导入页通过这个宿主属性请求启动下载中心
+        self.setProperty("install_ocr", self._install_ocr)
+        # OCR 组件下载中心（悬浮球 + 面板）；懒创建，点「识别截图」缺环境时出现
+        self._ocr_hud = None
         # 页面懒加载状态
         self._page_objs: list = [None] * 8
         self._page_built = [False] * 8
@@ -435,6 +439,8 @@ class MainWindow(QWidget):
             self._coach.setGeometry(self.rect())
         if self._toast._toast is not None:
             self._toast._toast.hide_animated()
+        if getattr(self, "_ocr_hud", None) is not None:
+            self._ocr_hud.resize_reposition()
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -1061,6 +1067,25 @@ class MainWindow(QWidget):
                 return
         super().mousePressEvent(event)
 
+    def _install_ocr(self) -> None:
+        """「识别截图」缺环境时进入：起下载中心，装完自动回到导入页继续。"""
+        from . import ocr_download_ui
+        if self._ocr_hud is None:
+            self._ocr_hud = ocr_download_ui.OcrDownloadHud(self)
+            self._ocr_hud.succeeded.connect(self._on_ocr_ready)
+        self.toast("正在下载 OCR 组件，可点右下角圆形图标查看进度", "info")
+        self._ocr_hud.start()
+
+    def _on_ocr_ready(self) -> None:
+        """OCR 组件装好：刷新导入页的可用状态，若还在导入页提示可以直接用了。"""
+        try:
+            from .labkit.ui.import_page import ocr_state
+            ocr_state(refresh=True)
+        except Exception:  # noqa: BLE001 - 刷新失败不影响主流程
+            pass
+        if self.stack.currentIndex() == 4 and not getattr(self, "_navigating_for_coach", False):
+            self.toast("OCR 组件安装完成，可以识别截图了", "ok")
+
     def closeEvent(self, event):
         if self._save_timer.isActive():
             self._save_timer.stop()
@@ -1073,6 +1098,8 @@ class MainWindow(QWidget):
                     stop()
                 except Exception:  # noqa: BLE001 - 关窗时不要再抛错
                     pass
+        if self._ocr_hud is not None:
+            self._ocr_hud.shutdown()
         wordbook.close_service()
         try:
             core.save_data(self.data)
