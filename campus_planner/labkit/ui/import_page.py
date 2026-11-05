@@ -51,11 +51,17 @@ def ocr_state(refresh: bool = False) -> tuple[bool, str]:
             from campus_planner import ocr_env
 
             if ocr_env.activate_runtime():
-                # 下载组件在 sys.path 里了：直接进程内验证 RapidOCR 可导入
-                from rapidocr_onnxruntime import RapidOCR  # noqa: F401
+                # 下载组件在 sys.path 里了：直接进程内验证 RapidOCR 可导入。
+                # 失败要把原因记下来（组件损坏 / DLL 冲突），不能静默吞掉——
+                # 否则用户会看到「装完了还是要重装」的死循环。
+                try:
+                    from rapidocr_onnxruntime import RapidOCR  # noqa: F401
 
-                _OCR_STATE = (True, "RapidOCR 可用（内置下载组件）")
-                return _OCR_STATE
+                    _OCR_STATE = (True, "RapidOCR 可用（内置下载组件）")
+                    return _OCR_STATE
+                except Exception as exc:  # noqa: BLE001
+                    _RUNTIME_IMPORT_ERROR = (
+                        f"OCR 组件加载失败：{type(exc).__name__}: {exc}")
         except Exception:  # noqa: BLE001 - 下载组件不可用就继续探测 venv
             pass
         try:
@@ -63,7 +69,9 @@ def ocr_state(refresh: bool = False) -> tuple[bool, str]:
 
             _OCR_STATE = lab_ocr.status(refresh=refresh)
         except Exception as exc:  # noqa: BLE001 - 探测失败降级，不阻断页面
-            _OCR_STATE = (False, f"OCR 引擎不可用：{type(exc).__name__}: {exc}")
+            detail = globals().get("_RUNTIME_IMPORT_ERROR")
+            _OCR_STATE = (False, f"OCR 引擎不可用：{type(exc).__name__}: {exc}"
+                          + (f"（{detail}）" if detail else ""))
     return _OCR_STATE
 
 
@@ -136,10 +144,14 @@ class _ImportWorker(QObject):
             on_progress(state)
 
         if ocr_env.activate_runtime():
-            # 进程内：runtime 已在 sys.path（ocr_state 探测时已验证可导入）
-            results = [
-                ocr_env.recognize_inprocess(img, progress=report) for img in images
-            ]
+            # 进程内：runtime 已在 sys.path（ocr_state 探测时已验证可导入）。
+            # 若 import 失败（组件损坏），回退 lab/.venv 子进程，两个都不行才抛。
+            try:
+                results = [
+                    ocr_env.recognize_inprocess(img, progress=report) for img in images
+                ]
+            except Exception:  # noqa: BLE001 - 进程内失败 → 子进程兜底
+                results = lab_ocr.recognize_many(images, progress=report)
         else:
             results = lab_ocr.recognize_many(images, progress=report)
         if len(results) == 1:

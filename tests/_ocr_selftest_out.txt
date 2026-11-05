@@ -1,0 +1,1 @@
+OCR-SELFTEST FAIL 自动安装失败：PermissionError: [WinError 5] 拒绝访问。: 'D:\\Deskface\\软件开发\\tests\\_release_appdata\\CampusPlanner'

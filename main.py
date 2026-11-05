@@ -8,7 +8,8 @@ from pathlib import Path
 
 def main() -> int:
     selftest = "--selftest" in sys.argv
-    if selftest:
+    ocr_selftest = "--ocr-selftest" in sys.argv
+    if selftest or ocr_selftest:
         # 无显示环境下的打包自检：离屏渲染一帧，确认资源与依赖完整。
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -29,6 +30,15 @@ def main() -> int:
     theme.apply_global_qss(force=True)
 
     window = MainWindow()
+
+    if ocr_selftest:
+        # OCR 组件链路自检：probe → activate → 进程内识别样例截图。
+        # 用于验证下载安装的 runtime 在打包环境里真的可用（bug3 验收）。
+        sample = Path(__file__).resolve().parent / "campus_planner" / "samples" / "课表截图样例.png"
+        from campus_planner import ocr_env
+        ok, why = ocr_env.selftest(sample)
+        print(f"OCR-SELFTEST {'OK' if ok else 'FAIL'} {why}")
+        return 0 if ok else 1
 
     if selftest:
         # 无显示环境下的打包自检：离屏渲染一帧，确认资源与依赖完整。

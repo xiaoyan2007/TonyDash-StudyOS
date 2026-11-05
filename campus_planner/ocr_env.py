@@ -172,6 +172,29 @@ def recognize_inprocess(image_path, progress=None, total_weeks: int = 0):
     return api.parse_file(image_path, total=total_weeks or 0, progress=progress)
 
 
+def selftest(sample_image) -> tuple[bool, str]:
+    """打包版自检：probe → （缺组件则完整下载安装）→ activate → 进程内识别。
+
+    由 ``main.py --ocr-selftest`` 调用（打包 exe 无独立脚本入口）。
+    覆盖 bug3 的完整链路：新机器上下载 → 解压 → import → 识别。
+    返回 ``(成功, 说明)``。
+    """
+    try:
+        ok, why = probe()
+        if not ok:
+            installer = EnvInstaller()
+            if not installer.run():
+                return False, f"自动安装失败：{getattr(installer, '_last_error', '未知')}"
+        activate_runtime()
+        res = recognize_inprocess(sample_image)
+        n = len(getattr(res, "selected", []) or [])
+        if not n:
+            return False, "识别结果为空"
+        return True, f"识别到 {n} 门课程"
+    except Exception as exc:  # noqa: BLE001 - 自检要把错误带出去
+        return False, f"{type(exc).__name__}: {exc}"
+
+
 class EnvPlan:
     """一次安装计划：要下哪些 wheel、总共多大。"""
 
@@ -226,13 +249,23 @@ class EnvInstaller:
         self.on_speed = on_speed or (lambda bps: None)
         self.on_error = on_error or (lambda t: None)
         self.cancelled = False
+        self._last_error = ""
 
     # -- 主入口 ---------------------------------------------------------
     def run(self) -> bool:
+        """执行安装。**幂等**：runtime 目录已有完成标记时直接返回 True，
+        不重复下载（防止「装完再点识别又开始下载」）。"""
+        if (RUNTIME_DIR / MARKER).is_file():
+            activate_runtime()
+            return True
         try:
-            return self._run_inner()
+            ok = self._run_inner()
+            if not ok:
+                self._last_error = "已取消"
+            return ok
         except Exception as exc:  # noqa: BLE001 - 全部错误走 UI 提示
-            self.on_error(f"{type(exc).__name__}: {exc}")
+            self._last_error = f"{type(exc).__name__}: {exc}"
+            self.on_error(self._last_error)
             return False
 
     def _run_inner(self) -> bool:

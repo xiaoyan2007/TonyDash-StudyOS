@@ -1068,8 +1068,32 @@ class MainWindow(QWidget):
         super().mousePressEvent(event)
 
     def _install_ocr(self) -> None:
-        """「识别截图」缺环境时进入：起下载中心，装完自动回到导入页继续。"""
-        from . import ocr_download_ui
+        """「识别截图」缺环境时进入：先询问，同意后起下载中心。"""
+        from PySide6.QtWidgets import QMessageBox
+
+        from . import ocr_download_ui, ocr_env
+        # 已装过（marker 在）却走到这里 = 进程内 import 失败，属于组件损坏：
+        # 提示重装而不是无声再下载一遍。
+        if (ocr_env.RUNTIME_DIR / ocr_env.MARKER).is_file():
+            box = QMessageBox(self)
+            box.setWindowTitle("OCR 组件异常")
+            box.setText("OCR 组件已安装，但本次启动加载失败。\n"
+                        "可能是程序文件被安全软件改动。重新下载安装组件吗？")
+            box.setStandardButtons(QMessageBox.StandardButton.Yes
+                                   | QMessageBox.StandardButton.No)
+            if box.exec() != QMessageBox.StandardButton.Yes:
+                return
+        else:
+            box = QMessageBox(self)
+            box.setWindowTitle("安装 OCR 组件")
+            box.setText("识别截图需要先下载 OCR 组件（约 72 MB，下载后保存在本机，"
+                        "整个过程不需要联网账号）。\n现在开始下载吗？")
+            box.setStandardButtons(QMessageBox.StandardButton.Yes
+                                   | QMessageBox.StandardButton.No)
+            box.setDefaultButton(QMessageBox.StandardButton.Yes)
+            if box.exec() != QMessageBox.StandardButton.Yes:
+                self.toast("已取消。可以改用「粘贴文本」或 CSV / Excel 导入课表", "info")
+                return
         if self._ocr_hud is None:
             self._ocr_hud = ocr_download_ui.OcrDownloadHud(self)
             self._ocr_hud.succeeded.connect(self._on_ocr_ready)

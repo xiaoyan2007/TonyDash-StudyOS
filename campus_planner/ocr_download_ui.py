@@ -92,6 +92,9 @@ class DownloadCenter(QWidget):
     def __init__(self, parent: QWidget):
         super().__init__(parent)
         self.setObjectName("DownloadCenter")
+        # 普通 QWidget 的 styleSheet 背景默认不绘制（只画子控件），
+        # 必须打开 WA_StyledBackground 才会按 QSS 画自己的背景
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFixedSize(340, 208)
         title = QLabel("OCR 组件下载")
         title.setObjectName("DCTitle")
