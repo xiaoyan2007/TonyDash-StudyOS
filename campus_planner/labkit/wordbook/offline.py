@@ -15,6 +15,8 @@
 
 from __future__ import annotations
 
+import urllib.parse
+
 import csv
 import sqlite3
 from pathlib import Path
@@ -60,6 +62,17 @@ def parse_exchange(text: str) -> tuple[dict[str, str], str]:
         elif code in EXCHANGE_LABELS and code in EXCHANGE_DISPLAY:
             forms[EXCHANGE_LABELS[code]] = value
     return forms, lemma
+
+
+def _readonly_uri(db_path: Path) -> str:
+    """拼一个**安全**的 sqlite 只读 URI（L2）。
+
+    旧实现直接 f-string 拼 ``file:{路径}?mode=ro``。路径里只要有空格、
+    ``#``、``?``，sqlite 就把 URI 解析坏了，报「unable to open database
+    file」——而这个异常被 :meth:`OfflineDict._row` 吞掉，用户只会看到
+    「查不到这个词」，完全不知道是路径问题。
+    """
+    return "file:" + urllib.parse.quote(str(db_path).replace("\\", "/")) + "?mode=ro"
 
 
 def _lines(text: str) -> list[str]:
@@ -122,7 +135,7 @@ class OfflineDict:
     def _row(self, word: str) -> dict[str, Any] | None:
         try:
             if self._conn is None:
-                self._conn = sqlite3.connect(f"file:{self.db_path}?mode=ro", uri=True)
+                self._conn = sqlite3.connect(_readonly_uri(self.db_path), uri=True)
                 self._conn.row_factory = sqlite3.Row
             cur = self._conn.execute(
                 "SELECT word, phonetic, definition, translation, pos, tag, exchange "
@@ -139,7 +152,7 @@ class OfflineDict:
         if kind == "sqlite":
             try:
                 if self._conn is None:
-                    self._conn = sqlite3.connect(f"file:{self.db_path}?mode=ro", uri=True)
+                    self._conn = sqlite3.connect(_readonly_uri(self.db_path), uri=True)
                     self._conn.row_factory = sqlite3.Row
                 cur = self._conn.execute(
                     "SELECT word, phonetic, definition, translation, pos, tag, exchange "

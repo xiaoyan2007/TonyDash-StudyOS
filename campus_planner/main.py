@@ -145,6 +145,8 @@ class MainWindow(QWidget):
         # 页面懒加载状态
         self._page_objs: list = [None] * 8
         self._page_built = [False] * 8
+        # 切主题重建课程表页时用来保住搜索词（F15-ui）
+        self._kept_search = ""
         self._theme_anim: QPropertyAnimation | None = None
         # 新手引导状态必须早于 _build()/go() 初始化：__init__ 里就会调 go(0)
         self._coach: onboarding.CoachOverlay | None = None
@@ -292,6 +294,10 @@ class MainWindow(QWidget):
         self._page_objs[index] = page
         self._page_built[index] = True
         self._bind_page_signals(index, page)
+        # 页面刚建出来时就把**当前**周次灌进去：换周时若课程表页还没被
+        # 构建，用户之后打开它看到的必须是当前周次，而不是第 1 周（F4-ui）。
+        if index == 1:
+            self._apply_page_data(index, page)
         return page
 
     def _bind_page_signals(self, index: int, page) -> None:
@@ -316,8 +322,9 @@ class MainWindow(QWidget):
         elif index == 4:
             page.applied.connect(self._on_import_applied)
         elif index == 5:
-            # 词典查询页：只读共享 service，不写 data.json
-            pass
+            # 词典查询页：共享同一份 service，收藏词条也会改单词本，
+            # 所以照样要通知主窗口落盘（F17-ui）。
+            page.changed.connect(self._on_wordbook_changed)
         elif index == 6:
             page.changed.connect(self._on_wordbook_changed)
         else:
@@ -509,7 +516,11 @@ class MainWindow(QWidget):
         page = self._ensure_page(index)
         self.stack.setCurrentIndex(index)
         for i, b in enumerate(self.nav_buttons):
-            b.setChecked(self.nav_targets[i] == index)
+            # 「课表导入」（索引 4）是课程表下的功能页，左栏没有单独一项，
+            # 但它被打开时**课程表**那一项必须高亮，否则侧栏一个都没亮，
+            # 用户不知道自己在哪（F12-ui）。
+            target = self.nav_targets[i]
+            b.setChecked(target == index or (index == 4 and target == 1))
         self._apply_page_data(index, page)
         self._sync_chrome()
         if animate:
@@ -650,9 +661,19 @@ class MainWindow(QWidget):
             placeholder = QWidget()
             placeholder.setStyleSheet("background: transparent;")
             self.stack.insertWidget(index, placeholder)
+        # 重建前把课程表页的搜索词**抢救出来**：切主题重建页面会丢掉
+        # 用户刚输入的搜索词（F15-ui）。
+        old_schedule = old.get(1)
+        if old_schedule is not None:
+            self._kept_search = getattr(old_schedule, "search", "") or ""
         if cur in built:
             page = self._ensure_page(cur)
             self._apply_page_data(cur, page)
+            if cur == 1 and self._kept_search:
+                schedule_page = self._page_objs[1]
+                if schedule_page is not None:
+                    schedule_page.search_box.setText(self._kept_search)
+                    schedule_page.search = self._kept_search
             if hasattr(page, "sync_theme"):
                 page.sync_theme()
         self.stack.setCurrentIndex(cur)
@@ -766,8 +787,21 @@ class MainWindow(QWidget):
         AboutDialog(self).exec()
 
     def _on_week(self, week: int):
+        """切换周次。
+
+        旧实现无条件访问 ``self.schedule_page``（property 会**顺带把课程表页
+        构建出来**）：用户在主页按 ← →，还没看课表就把整页建了，白白卡一下；
+        而且主页上的「第 N 周」chip 还停在旧周次，侧栏与主页对不上（F4-ui）。
+        """
         self.week = week
-        self.schedule_page.set_data(self.data, self.week)
+        # 只刷新**已经构建过**的课程表页；没建过就别为了换周去建它。
+        page = self._page_objs[1]
+        if page is not None and self._page_built[1]:
+            page.set_data(self.data, self.week)
+        # 主页 chip 跟着换周。
+        home_page = self._page_objs[0]
+        if home_page is not None:
+            home_page.set_week(self.week)
         self._sync_chrome()
 
     # ------------------------------------------------------------ 课程
@@ -913,12 +947,27 @@ class MainWindow(QWidget):
         """
         self.go(4, animate=True)
 
+    def _recompute_week_after_import(self) -> None:
+        """导入之后修正当前周次（F18-ui）。
+
+        导入可能把学期总周数改大（``apply_import`` 只增不减）。当前周次如果
+        已经越界（用户原来停在第 18 周，学期被 clamp 过），必须拉回来 ——
+        否则课程表页停在越界周次，导入的新课「看不见」。
+
+        注意：**不要**把用户正在浏览的周次重置成「本周」，那会打断他。
+        """
+        total_now = int(self.data.settings.total_weeks or 18)
+        if self.week > total_now:
+            self.week = core.current_week(self.data.settings.term_start,
+                                          total_now)
+
     def _on_import_applied(self, payload) -> None:
         try:
             added = schedule_import.apply_import(self.data, payload)
         except Exception as exc:  # noqa: BLE001 - 导入失败要提示，不能崩
             self.toast(f"导入失败：{exc}", "err")
             return
+        self._recompute_week_after_import()
         self.commit()
         if added:
             self.toast(f"已导入 {added} 门课程", "ok")
@@ -1101,6 +1150,7 @@ class MainWindow(QWidget):
         from . import ocr_download_ui, ocr_env
         # 已装过（marker 在）却走到这里 = 进程内 import 失败，属于组件损坏：
         # 提示重装而不是无声再下载一遍。
+        force = False
         if (ocr_env.RUNTIME_DIR / ocr_env.MARKER).is_file():
             box = QMessageBox(self)
             box.setWindowTitle("OCR 组件异常")
@@ -1110,6 +1160,9 @@ class MainWindow(QWidget):
                                    | QMessageBox.StandardButton.No)
             if box.exec() != QMessageBox.StandardButton.Yes:
                 return
+            # 已装过 ⇒ 必须**强制重装**：不然 installer 看到 marker 就直接
+            # 返回 True，坏掉的组件永远修不好（M1）。
+            force = True
         else:
             box = QMessageBox(self)
             box.setWindowTitle("安装 OCR 组件")
@@ -1125,7 +1178,7 @@ class MainWindow(QWidget):
             self._ocr_hud = ocr_download_ui.OcrDownloadHud(self)
             self._ocr_hud.succeeded.connect(self._on_ocr_ready)
         self.toast("正在下载 OCR 组件，可点右下角圆形图标查看进度", "info")
-        self._ocr_hud.start()
+        self._ocr_hud.start(force=force)
 
     def _on_ocr_ready(self) -> None:
         """OCR 组件装好：刷新导入页的可用状态，若还在导入页提示可以直接用了。"""

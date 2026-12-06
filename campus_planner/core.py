@@ -165,6 +165,11 @@ def parse_weeks_text(text: str, total: int) -> list[int]:
 
     现在统一走 ``parse_week_expr``，它认识全角标点、中文数字、单双周，
     还能把结果恰好等于全体/单数/双数的表达式回落成 ``all``/``odd``/``even``。
+
+    **周次不会被学期长度裁掉**：源表写「17-20 周」就是 17-20 周，哪怕当前
+    学期只有 16 周。旧实现在这里把越界周次裁成空集，上层再把「空集」当成
+    「没有周次信息」，于是一门只上 17-20 周的课**静默变成整学期每周都上**
+    （F10-imp / F21-imp）。宁可让它这一学期不显示，也不能让它显示错。
     """
     total = clamp(int(total or 18), 1, 30)
     raw = str(text or "").strip()
@@ -178,10 +183,14 @@ def parse_weeks_text(text: str, total: int) -> list[int]:
         weeks_mod = None
 
     if weeks_mod is not None:
+        # 先按「不限学期长度」解析：周次文本本身是硬信息，不该被学期裁剪。
+        loose = weeks_mod.parse_week_expr(raw, total=0, clamp_max=30)
+        if loose.weeks:
+            return list(loose.weeks)
+        # 只说了「单周/双周」没给范围：按整学期补全
         parsed = weeks_mod.parse_week_expr(raw, total=total)
         if parsed.weeks:
             return list(parsed.weeks)
-        # 解析不出具体周次但认出了单双周：按整学期补全
         if parsed.mode in ("odd", "even"):
             return sorted(weeks_mod.expand(parsed.mode, "", total))
 
@@ -196,12 +205,12 @@ def parse_weeks_text(text: str, total: int) -> list[int]:
             if a > b:
                 a, b = b, a
             for n in range(a, b + 1):
-                if 1 <= n <= total:
+                if n >= 1:
                     found.add(n)
             continue
         if token.isdigit():
             n = int(token)
-            if 1 <= n <= total:
+            if n >= 1:
                 found.add(n)
     return sorted(found)
 
@@ -484,6 +493,12 @@ class AppData:
                     courses.append(course)
         data.courses = courses
 
+        # 作息表要盖得住所有课程的节次：导入的课可能落在第 13-14 节，
+        # 而用户原本只有 12 节作息。补长作息，而不是把课程节次夹短（F16-imp）。
+        needed = max((int(c.end) for c in courses), default=0)
+        if needed > len(data.periods):
+            _ensure_period_count(data.periods, needed)
+
         exams = []
         for item in raw.get("exams") or []:
             if isinstance(item, dict):
@@ -544,10 +559,15 @@ def _settings_from_dict(raw: dict) -> Settings:
     return s
 
 
+#: 作息表最多保留多少节。旧实现硬编码 16，超出的作息**被直接丢弃**，
+#: 于是「第 17-20 节」的作息读档后消失，课程的时间就显示不出来（F16-imp）。
+MAX_PERIODS = 32
+
+
 def _periods_from_list(raw) -> list[Period]:
     periods: list[Period] = []
     if isinstance(raw, list):
-        for item in raw[:16]:
+        for item in raw[:MAX_PERIODS]:
             if not isinstance(item, dict):
                 continue
             start = norm_hhmm(item.get("start"), "08:00")
@@ -560,20 +580,42 @@ def _periods_from_list(raw) -> list[Period]:
     return periods
 
 
+def _ensure_period_count(periods: list[Period], needed: int) -> list[Period]:
+    """作息表不够长时按默认作息补齐。
+
+    导入的课可能落在第 13-14 节，而用户原本只有 12 节作息。旧实现把课程
+    节次**夹到**作息长度内（第 13-14 节变成第 12-12 节），课就整体前移，
+    还会和别的课撞在同一格（F16-imp）。正确做法是把作息补长，而不是把课挪走。
+    """
+    while len(periods) < needed:
+        periods.append(Period("08:00", "08:45"))
+    return periods
+
+
 def _course_from_dict(raw: dict, n_periods: int, total_weeks: int) -> Course | None:
     name = str(raw.get("name") or "").strip()[:60]
     if not name:
         return None
     try:
         day = clamp(int(raw.get("day") or 1), 1, 7)
-        start = clamp(int(raw.get("start") or 1), 1, n_periods)
-        end = clamp(int(raw.get("end") or start), start, n_periods)
+        # 节次**不再夹到作息长度内**：夹住会让第 13-14 节变成第 12 节，
+        # 课整体前移并与别的课重叠（F16-imp）。作息表会在读档后按需补长。
+        start = clamp(int(raw.get("start") or 1), 1, MAX_PERIODS)
+        end = clamp(int(raw.get("end") or start), start, MAX_PERIODS)
     except (TypeError, ValueError):
         day, start, end = 1, 1, 2
     weeks = WeekSpec.from_dict(raw.get("weeks"))
-    if weeks.mode == "custom" and not parse_weeks_text(weeks.text, total_weeks):
-        weeks.mode = "all"
-        weeks.text = ""
+    if weeks.mode == "custom":
+        if not weeks.text.strip():
+            # 只说了「自定义周次」却没有任何文本：按整学期处理。
+            weeks.mode = "all"
+            weeks.text = ""
+        elif not parse_weeks_text(weeks.text, total_weeks):
+            # 文本彻底认不出来（乱码，不是「越界」）：退回整学期，否则这门课
+            # 永远不显示。**越界的周次仍要保留**：文本写「17-20 周」而学期只有
+            # 16 周时，它是这学期不显示，不是整学期每周都上（F10-imp）。
+            weeks.mode = "all"
+            weeks.text = ""
     try:
         color = clamp(int(raw.get("color") or 1), 1, 8)
     except (TypeError, ValueError):
@@ -785,10 +827,26 @@ def exam_status(exam: Exam, now: datetime | None = None) -> str:
     return "wait"
 
 
+def _sort_key(exam: Exam) -> datetime:
+    """排序键：没有合法开始时间的考试排到最后。
+
+    旧实现直接用 ``datetime.max``（naive）。一旦某门考试的 ``start_dt()``
+    带 tzinfo，naive 与 aware 相比会抛
+    ``TypeError: can't compare offset-naive and offset-aware datetimes``
+    ——整个列表页当场崩（F14-ui）。这里统一**去掉 tzinfo** 再比。
+    """
+    start = exam.start_dt()
+    if start is None:
+        return datetime.max
+    if start.tzinfo is not None:
+        start = start.replace(tzinfo=None)
+    return start
+
+
 def upcoming_exams(exams: list[Exam], now: datetime | None = None) -> list[Exam]:
     current = now or datetime.now()
     result = [e for e in exams if exam_status(e, current) != "done"]
-    result.sort(key=lambda e: e.start_dt() or datetime.max)
+    result.sort(key=_sort_key)
     return result
 
 
@@ -1018,7 +1076,9 @@ def build_ics(data: AppData, now: datetime | None = None) -> str:
     ]
     total = data.settings.total_weeks
     for course in data.courses:
-        for week in sorted(expand_weeks(course.weeks, total)):
+        # 只导出现在学期内的周次：自定义周次可能超出学期长度（用户改过学期），
+        # 那部分课程这一学期本来就不显示，也不该出现在日历里。
+        for week in sorted(w for w in expand_weeks(course.weeks, total) if w <= total):
             day = date_of_week_day(data.settings.term_start, week, course.day)
             try:
                 p1 = data.periods[course.start - 1]

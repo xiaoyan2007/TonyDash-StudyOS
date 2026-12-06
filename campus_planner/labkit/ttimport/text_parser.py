@@ -85,7 +85,7 @@ def _matrix_offset(day_cols: list[tuple[int, int]], cells: list[str]) -> int:
     """
     if not day_cols:
         return 0
-    label_like = bool(fields.extract_periods(cells[0])) if cells else False
+    label_like = bool(fields.extract_periods(cells[0], allow_bare=True)) if cells else False
     if not label_like and len(cells) == 1:
         label_like = bool(re.fullmatch(r"\d{1,2}", cells[0].strip()))
     header_first = day_cols[0][0]
@@ -105,7 +105,8 @@ def parse_matrix(lines: list[str], header_index: int, days: list[tuple[int, int]
         if len(cells) < 2:
             continue
         label = cells[0]
-        periods = fields.extract_periods(label)
+        # 节次列写成「1-2」「3」时也要认（F15-imp）
+        periods = fields.extract_periods(label, allow_bare=True)
         if periods is None and re.fullmatch(r"\d{1,2}", label.strip()):
             periods = (int(label.strip()), int(label.strip()))
         if periods is None:

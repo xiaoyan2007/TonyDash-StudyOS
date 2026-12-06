@@ -69,6 +69,26 @@ class _WordbookShell(QWidget):
         self._page = self._make_page()
         self._page.setStyleSheet("background: transparent;")
         root.addWidget(self._page, 1)
+        self._forward_changed()
+
+    # -- 信号转发
+    def _forward_changed(self) -> None:
+        """把 lab 页面的 ``changed`` 信号转发到外壳。
+
+        旧实现里外壳自己声明了 ``changed`` 却从不发，主程序
+        ``page.changed.connect(self._on_wordbook_changed)`` 是一条**死代码**：
+        收藏 / 删除 / 备注都不会触发落盘（F17-ui）。
+        """
+        page = getattr(self, "_page", None)
+        if page is None:
+            return
+        signal = getattr(page, "changed", None)
+        if signal is None:
+            return
+        try:
+            signal.connect(self.changed.emit)
+        except (RuntimeError, TypeError):
+            pass
 
     # -- 子类实现
     def _make_page(self) -> QWidget:
@@ -103,6 +123,7 @@ class _WordbookShell(QWidget):
         if index < 0:
             index = root.count()
         root.insertWidget(index, self._page, 1)
+        self._forward_changed()
 
     # -- 清理
     def stop(self) -> None:

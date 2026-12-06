@@ -28,6 +28,8 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import threading
+import time
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
@@ -167,23 +169,64 @@ def recognize_many(image_paths: Sequence[Any], progress: Any = None,
     except OSError as exc:
         raise OCRUnavailable(f"无法启动 OCR 子进程：{type(exc).__name__}: {exc}") from exc
 
-    try:
-        stdout, stderr = proc.communicate(timeout=TIMEOUT_SECONDS)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        proc.communicate()
-        raise OCRUnavailable(f"OCR 超过 {TIMEOUT_SECONDS // 60} 分钟仍未完成，已终止。")
+    # 进度必须**边跑边报**（M8）。旧实现用 communicate() 等子进程全部
+    # 结束之后才去解析 stderr 里的 PROGRESS 行，于是进度条在 OCR 全程
+    # 里一动不动，最后「唰」地跳到 100%（实测延迟 1.1~2.9 秒，多图时更久）。
+    # 现在用两个后台线程分别抽干 stdout / stderr：stderr 一读到 PROGRESS
+    # 就立刻回调，stdout 留着最后解析结果。
+    stdout_chunks: list[str] = []
+    stderr_chunks: list[str] = []
 
-    for line in (stderr or "").splitlines():
-        if not line.startswith("PROGRESS "):
-            continue
+    def _drain(stream, sink: list[str]) -> None:
         try:
-            data = json.loads(line[len("PROGRESS "):])
-        except ValueError:
-            continue
-        if progress is not None:
-            progress.set(float(data.get("percent") or 0.0) / 100.0,
-                         text=str(data.get("text") or ""))
+            for line in iter(stream.readline, ""):
+                sink.append(line)
+        except (ValueError, OSError):
+            pass
+        finally:
+            try:
+                stream.close()
+            except OSError:
+                pass
+
+    out_thread = threading.Thread(target=_drain,
+                                  args=(proc.stdout, stdout_chunks),
+                                  daemon=True)
+    err_thread = threading.Thread(target=_drain,
+                                  args=(proc.stderr, stderr_chunks),
+                                  daemon=True)
+    out_thread.start()
+    err_thread.start()
+
+    def _pump_progress() -> None:
+        for line in list(stderr_chunks):
+            if not line.startswith("PROGRESS "):
+                continue
+            try:
+                data = json.loads(line[len("PROGRESS "):])
+            except ValueError:
+                continue
+            if progress is not None:
+                progress.set(float(data.get("percent") or 0.0) / 100.0,
+                             text=str(data.get("text") or ""))
+
+    deadline = time.monotonic() + TIMEOUT_SECONDS
+    while True:
+        out_thread.join(0.2)
+        err_thread.join(0.2)
+        _pump_progress()
+        if not out_thread.is_alive() and not err_thread.is_alive():
+            break
+        if time.monotonic() > deadline:
+            proc.kill()
+            out_thread.join(1000)
+            err_thread.join(1000)
+            raise OCRUnavailable(
+                f"OCR 超过 {TIMEOUT_SECONDS // 60} 分钟仍未完成，已终止。")
+
+    stdout = "".join(stdout_chunks)
+    stderr = "".join(stderr_chunks)
+    _pump_progress()
 
     if proc.returncode != 0 or not (stdout or "").strip():
         tail = [x for x in (stderr or "").splitlines() if x.strip()]

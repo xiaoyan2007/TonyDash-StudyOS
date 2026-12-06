@@ -75,9 +75,24 @@ def _merge_duplicates(result: ImportResult) -> int:
         union = _week_set(kept, total) | _week_set(course, total)
         if union:
             kept.week_list = sorted(union)
-            mode, text = weeks_mod.infer_mode(kept.week_list, total)
-            kept.mode = mode
-            kept.weeks_text = text
+            # 只要有一方写了**显式周次**（自定义文本或单双周），合并后就必须
+            # 继续保留「显式」语义（F2-imp / F8-imp）。旧实现无条件调用
+            # ``infer_mode`` 回判：并集恰好等于整个学期时，课程被改成
+            # 「每周都上」且原始周次文本被清空 —— 用户随后把学期从 16 周
+            # 改成 20 周，这门课就被放大成 1-20 周（明明源表只写 1-16 周）。
+            explicit = (
+                kept.mode in ("custom", "odd", "even")
+                or course.mode in ("custom", "odd", "even")
+                or kept.parity in ("odd", "even")
+                or course.parity in ("odd", "even")
+            )
+            if explicit:
+                kept.mode = "custom"
+                kept.weeks_text = weeks_mod.compress_ranges(union)
+            else:
+                mode, text = weeks_mod.infer_mode(kept.week_list, total)
+                kept.mode = mode
+                kept.weeks_text = text
             kept.parity = ""
         # 教师/地点：非空者胜出；两边都有且不同则保留更长的那个
         for field in ("teacher", "location"):

@@ -87,22 +87,51 @@ def _parse_day(value: str) -> int | None:
     return None
 
 
-def _rows_from_csv(path: Path) -> list[list[str]]:
-    raw = path.read_bytes()
-    for encoding in ("utf-8-sig", "utf-8", "gbk", "gb18030", "utf-16"):
+def _decode_bytes(raw: bytes) -> str:
+    """按正确顺序把 CSV 字节解码成文本。
+
+    旧顺序是 utf-8-sig → utf-8 → gbk → gb18030 → utf-16，**utf-8 排在
+    utf-16 前面**。UTF-16LE 的字节里几乎每两个字节就有一个 NUL，utf-8 解码
+    往往「成功」但得到一堆带 NUL 的乱码 —— 于是 UTF-16（无 BOM）的课表
+    整体导入失败，一门课都进不来（F14-imp）。
+
+    现在先看 BOM：有没有 BOM 就用它指明的编码；没有 BOM 时用「NUL 字节
+    占比」判断是不是 UTF-16，再排 utf-8 / gbk / gb18030。
+    """
+    if raw.startswith(b"\xef\xbb\xbf"):
+        return raw.decode("utf-8-sig", errors="replace")
+    if raw.startswith(b"\xff\xfe"):
+        return raw.decode("utf-16-le", errors="replace")
+    if raw.startswith(b"\xfe\xff"):
+        return raw.decode("utf-16-be", errors="replace")
+    # 无 BOM：UTF-16 的 ASCII 内容每字节一个 NUL
+    sample = raw[:4096]
+    if sample:
+        zeros = sample.count(0)
+        if zeros and zeros * 4 >= len(sample):
+            try:
+                return raw.decode("utf-16-le")
+            except UnicodeDecodeError:
+                pass
+    for encoding in ("utf-8", "gbk", "gb18030"):
         try:
-            text = raw.decode(encoding)
-            break
+            return raw.decode(encoding)
         except UnicodeDecodeError:
             continue
-    else:
-        text = raw.decode("utf-8", errors="replace")
+    return raw.decode("utf-8", errors="replace")
+
+
+def _rows_from_csv(path: Path) -> list[list[str]]:
+    raw = path.read_bytes()
+    text = _decode_bytes(raw)
     sample = text[:4096]
     try:
         dialect = csv.Sniffer().sniff(sample, delimiters=",\t;|")
     except csv.Error:
         dialect = csv.excel
-    reader = csv.reader(io.StringIO(text), dialect)
+    # newline="" 很重要：否则 csv 模块会把单元格里的换行当成记录结束，
+    # 报 "new-line character seen in unquoted field"。
+    reader = csv.reader(io.StringIO(text, newline=""), dialect)
     return [[c.strip() for c in row] for row in reader if any(c.strip() for c in row)]
 
 
@@ -169,7 +198,7 @@ def _align_offset(header_row: list[str], day_cols: list[tuple[int, int]],
     """
     if not day_cols:
         return 0
-    label_like = bool(fields.extract_periods(data_row[0])) if data_row else False
+    label_like = bool(fields.extract_periods(data_row[0], allow_bare=True)) if data_row else False
     if not label_like and len(data_row) == 1:
         label_like = bool(re.fullmatch(r"\d{1,2}", data_row[0].strip()))
     header_first = day_cols[0][0]
@@ -178,6 +207,52 @@ def _align_offset(header_row: list[str], day_cols: list[tuple[int, int]],
         return 1 if header_first == 0 else 0
     # 数据行第 1 格是课程：表头第 0 列是星期时直接对齐，否则往前挪一格
     return 0 if header_first == 0 else -1
+
+
+#: 溢出的列是不是「周次碎片」：只允许数字、范围、顿号逗号和「周」字。
+_RE_WEEK_FRAGMENT = re.compile(r"^\d{1,2}(?:\s*[-~～至到]\s*\d{1,2})?$")
+
+
+def _looks_like_week_fragment(text: str) -> bool:
+    """判断一个单元格是不是被逗号切开的周次碎片（如 ``3`` / ``6-10周``）。"""
+    value = fields.clean(text).replace("周", "").strip()
+    if not value:
+        return True
+    return bool(_RE_WEEK_FRAGMENT.match(value))
+
+
+def _rejoin_weeks_columns(rows: list[list[str]], mapping: dict[str, int]) -> list[list[str]]:
+    """把 CSV 未加引号的周次列重新接回去（F6-imp）。
+
+    教务系统导出的 CSV 常写成 ``高数,周一,1-2,1,3,5周`` —— 周次里的逗号
+    没加引号，csv 解析器会把它切成三列，于是周次只剩第一个「1」
+    （原实现是 ``or raw_weeks`` 兜底，兜底拿到的也是被切碎的第一格）。
+
+    修法：只有当「周次」是**表头最后一列**、且多出来的格子全都像周次碎片
+    （纯数字或数字范围）时，才把它们接回周次列。判断保守一点是为了不
+    把教师名、地点误吞进周次里。
+    """
+    weeks_index = mapping.get("weeks")
+    if weeks_index is None or len(rows) < 2:
+        return rows
+    header_len = len(rows[0])
+    if weeks_index != header_len - 1:
+        # 周次不在最后一列：多出来的格子可能属于后面的列，不敢动
+        return rows
+    out = [rows[0]]
+    for row in rows[1:]:
+        if len(row) <= header_len:
+            out.append(row)
+            continue
+        extra = row[header_len:]
+        if not all(_looks_like_week_fragment(cell) for cell in extra):
+            out.append(row)
+            continue
+        merged = list(row[:header_len])
+        parts = [merged[weeks_index]] + extra
+        merged[weeks_index] = ",".join(p for p in parts if p.strip())
+        out.append(merged)
+    return out
 
 
 def parse_rows(rows: list[list[str]], *, source: str = "excel",
@@ -189,14 +264,16 @@ def parse_rows(rows: list[list[str]], *, source: str = "excel",
         return result
 
     grid = _is_grid_shape(rows)
-    header = [_norm_header(c) for c in rows[0]]
     mapping = map_columns(rows[0])
+    rows = _rejoin_weeks_columns(rows, mapping)
 
     if grid and not ({"name", "day"} <= set(mapping)):
         header_index, day_cols = grid
         for row in rows[header_index + 1:]:
             label = row[0] if row else ""
-            periods = fields.extract_periods(label)
+            # 节次列常写成「1-2」「3」，不带「节」字（allow_bare=True），
+            # 否则整行课会被丢掉（F15-imp）。
+            periods = fields.extract_periods(label, allow_bare=True)
             if periods is None and re.fullmatch(r"\d{1,2}", label.strip()):
                 periods = (int(label.strip()), int(label.strip()))
             if periods is None:
@@ -238,7 +315,7 @@ def parse_rows(rows: list[list[str]], *, source: str = "excel",
         if not name or fields.is_noise(name):
             continue
         day = _parse_day(cell("day"))
-        periods = fields.extract_periods(cell("period"))
+        periods = fields.extract_periods(cell("period"), allow_bare=True)
         raw_weeks = cell("weeks")
         # 「周次」列常写成 1-16 / 1-16周 / 1-15周(单)，这里同时取周次与单双周
         parity = fields.extract_parity(raw_weeks)
@@ -246,10 +323,17 @@ def parse_rows(rows: list[list[str]], *, source: str = "excel",
             fields.extract_weeks_text(raw_weeks) or raw_weeks)
         location = cell("location")
         teacher = cell("teacher")
+        # 教师列要真的过滤一下：旧实现写成
+        # ``teacher if fields.looks_like_teacher(teacher) else teacher``，
+        # 两个分支一模一样，过滤完全无效（F17-imp）。这里只丢**明显不是
+        # 姓名**的内容（纯数字、纯符号），中文姓名与含拉丁字母的名字都保留。
+        if teacher and not fields.looks_like_teacher(teacher) \
+                and not re.search(r"[A-Za-z]", teacher):
+            teacher = ""
 
         course = DraftCourse(
             name=name,
-            teacher=teacher if fields.looks_like_teacher(teacher) else teacher,
+            teacher=teacher,
             location=location,
             day=int(day or 1),
             start=int(periods[0]) if periods else 1,

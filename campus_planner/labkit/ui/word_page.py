@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QHBoxLayout, QProgressBar, QPlainTextEdit, QScrollArea, QVBoxLayout, QWidget,
 )
@@ -34,6 +35,9 @@ TAB_TRANSLATE = "translate"
 
 class WordPage(QWidget):
     """词典查询页：查单词 / 翻译 两个选项卡。"""
+
+    #: 单词本内容变化（收藏 / 移除）。主程序外壳靠它通知主窗口落盘（F17-ui）。
+    changed = Signal()
 
     def __init__(self, service, parent=None, kit: Kit | None = None):
         super().__init__(parent)
@@ -424,6 +428,7 @@ class WordPage(QWidget):
             self.view.set_entry(entry, saved=saved)
         if saved:
             self._set_status(message or ("已加入单词本" if is_new else "已更新单词本里的词条"))
+            self.changed.emit()
         else:
             self._set_status(message or "收藏失败", warn=True)
 
@@ -434,6 +439,7 @@ class WordPage(QWidget):
         self.service.remove(entry.norm)
         self.view.set_entry(entry, saved=False)
         self._set_status(f"已从单词本移除「{entry.norm}」")
+        self.changed.emit()
 
     def _play(self, accent: str) -> None:
         entry = getattr(self.view, "entry", None)

@@ -12,7 +12,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView, QFileDialog, QHBoxLayout, QHeaderView, QLineEdit, QScrollArea,
     QSizePolicy, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
@@ -33,6 +33,9 @@ def _stamp() -> str:
 
 class WordbookPage(QWidget):
     """本地单词本。"""
+
+    #: 单词本内容变化（备注 / 删除 / 导入 / 清空）。主程序外壳靠它通知主窗口（F17-ui）。
+    changed = Signal()
 
     def __init__(self, service, parent=None, kit: Kit | None = None):
         super().__init__(parent)
@@ -261,6 +264,7 @@ class WordbookPage(QWidget):
         if self.service.update_note(self.current, self.note.text().strip()):
             self._set_status(f"已保存「{self.current}」的备注")
             self.refresh()
+            self.changed.emit()
         else:
             self._set_status("备注保存失败", warn=True)
 
@@ -274,6 +278,7 @@ class WordbookPage(QWidget):
         self.empty.setVisible(True)
         self.refresh()
         self._set_status(f"已移除「{norm}」（连带删掉本地发音）")
+        self.changed.emit()
 
     def _play(self, accent: str) -> None:
         if self.current:
@@ -304,6 +309,7 @@ class WordbookPage(QWidget):
             return
         self.refresh()
         self._set_status(f"从 {Path(path).name} 合并了 {count} 个词条")
+        self.changed.emit()
 
     def clear_all(self) -> None:
         if not self.entries:
@@ -317,6 +323,7 @@ class WordbookPage(QWidget):
         self.empty.setVisible(True)
         self.refresh()
         self._set_status(f"已清空单词本（{removed} 个词条）")
+        self.changed.emit()
 
     # ------------------------------------------------------------------ 演示
     def load_demo(self) -> None:

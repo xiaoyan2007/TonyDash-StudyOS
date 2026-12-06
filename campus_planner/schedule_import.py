@@ -53,8 +53,10 @@ def to_courses(items, total_weeks: int = 0) -> list[core.Course]:
         except (TypeError, ValueError):
             day, start, end = 1, 1, 2
         weeks = core.WeekSpec.from_dict(item.get("weeks"))
-        if weeks.mode == "custom" and not core.parse_weeks_text(weeks.text, total_weeks):
-            # 自定义周次文本为空 / 全是非法段时，退回整学期，避免一周课都不显示
+        if weeks.mode == "custom" and not weeks.text.strip():
+            # 只说了「自定义周次」却没有任何文本：退回整学期。
+            # **有文本时必须原样保留**：文本写「17-20 周」而当前学期只有 16 周，
+            # 那是这学期不显示，不是「每周都上」（F10-imp）。
             weeks = core.WeekSpec("all", "")
         try:
             color = core.clamp(int(item.get("color") or 1), 1, 8)

@@ -404,6 +404,23 @@ class ExamPage(QWidget):
         self.stat_days.set_value(str(min(gaps)) if gaps else "—")
         self.stat_progress.set_value(str(avg), theme.C_BLUE if avg else theme.C_TEXT)
 
+    def showEvent(self, event):  # noqa: N802 - Qt 命名
+        try:
+            super().showEvent(event)
+        except RuntimeError:
+            pass
+        # 隐藏着的页面还每秒跑一次纯属浪费 CPU（F16-ui）。
+        if getattr(self, "_timer", None) is not None:
+            self._timer.start()
+
+    def hideEvent(self, event):  # noqa: N802 - Qt 命名
+        try:
+            super().hideEvent(event)
+        except RuntimeError:
+            pass
+        if getattr(self, "_timer", None) is not None:
+            self._timer.stop()
+
     def _tick(self):
         """每秒刷新倒计时；状态翻转时重算下一场考试并重渲染。
 
@@ -500,11 +517,11 @@ class ExamPage(QWidget):
                 return any(q in (p or "").lower() for p in parts)
             exams = [e for e in exams if hit(e)]
         if self.sort == "credits":
-            exams.sort(key=lambda e: (-e.credits, e.start_dt() or datetime.max))
+            exams.sort(key=lambda e: (-e.credits, core._sort_key(e)))
         elif self.sort == "name":
             exams.sort(key=lambda e: e.name)
         else:
-            exams.sort(key=lambda e: e.start_dt() or datetime.max)
+            exams.sort(key=core._sort_key)
         return exams
 
     def _clear_list(self):

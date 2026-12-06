@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import time
 
-from PySide6.QtCore import QObject, QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import QObject, QRectF, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (
     QHBoxLayout, QLabel, QPushButton, QProgressBar, QSizePolicy,
@@ -242,7 +242,12 @@ class OcrDownloadHud(QObject):
         self._reposition()
 
     # -- 流程 -------------------------------------------------------------
-    def start(self) -> None:
+    def start(self, *, force: bool = False) -> None:
+        """开始安装。``force=True`` 表示**强制重装**（无视已安装标记）。
+
+        界面上「重新下载安装组件」走的就是 force —— 旧实现没有这个开关，
+        点按钮什么也没发生（M1）。
+        """
         from PySide6.QtCore import QThread
 
         if self._thread is not None and self._thread.isRunning():
@@ -267,15 +272,17 @@ class OcrDownloadHud(QObject):
         if top is not None:
             self.panel.raise_()
             self.ball.raise_()
-        self._worker = _Worker()
+        self._worker = _Worker(force=force)
         self._thread = QThread(self._win)
         self._worker.moveToThread(self._thread)
         self._thread.started.connect(self._worker.run)
         self._worker.stage.connect(self.panel.set_stage)
         self._worker.file.connect(self.panel.set_file)
         self._worker.progress.connect(self.panel.set_progress)
-        self._worker.progress.connect(
-            lambda d, t: self.ball.set_progress((d / t) if t else 0.0))
+        # 进度 lambda 必须回到**主线程**才能碰 QWidget（M5）。
+        # 旧实现直接连到 ball.set_progress，lambda 在工作线程里执行，
+        # 于是 QWidget 被跨线程操作 —— 轻则进度不刷新，重则崩溃。
+        self._worker.progress.connect(self._on_progress)
         self._worker.speed.connect(self.panel.set_speed)
         self._worker.error.connect(self._on_error)
         self._worker.done.connect(self._on_done)
@@ -286,6 +293,11 @@ class OcrDownloadHud(QObject):
     def cancel(self) -> None:
         if self._worker is not None:
             self._worker.installer.cancelled = True
+
+    @Slot(int, int)
+    def _on_progress(self, done: int, total: int) -> None:
+        """把工作线程报的进度搬到主线程再更新圆球（M5）。"""
+        self.ball.set_progress((done / total) if total else 0.0)
 
     # -- 内部 -------------------------------------------------------------
     def _tick(self) -> None:
@@ -334,10 +346,30 @@ class OcrDownloadHud(QObject):
         pass
 
     def shutdown(self) -> None:
+        """关窗前停掉下载线程。
+
+        旧实现只 ``quit()`` + ``wait(3000)``，线程还在跑就被连带销毁 ——
+        Qt 会报「QThread: Destroyed while thread is still running」，
+        严重时直接崩（M4）。现在：先请求取消 → 等它自己结束 → 超时再
+        强制 terminate → 最后把 worker 和 thread 都 deleteLater。
+        """
         self.cancel()
-        if self._thread is not None and self._thread.isRunning():
-            self._thread.quit()
-            self._thread.wait(3000)
+        thread = self._thread
+        if thread is not None and thread.isRunning():
+            thread.quit()
+            if not thread.wait(3000):
+                thread.terminate()
+                thread.wait(1000)
+        worker = self._worker
+        self._worker = None
+        self._thread = None
+        for obj in (worker, thread):
+            if obj is None:
+                continue
+            try:
+                obj.deleteLater()
+            except RuntimeError:
+                pass
 
 
 class _Worker(QObject):
@@ -350,7 +382,7 @@ class _Worker(QObject):
     error = Signal(str)
     done = Signal(bool)
 
-    def __init__(self):
+    def __init__(self, *, force: bool = False):
         super().__init__()
         from . import ocr_env
         self.installer = ocr_env.EnvInstaller(
@@ -359,6 +391,7 @@ class _Worker(QObject):
             on_progress=self.progress.emit,
             on_speed=self.speed.emit,
             on_error=self.error.emit,
+            force=force,
         )
 
     def run(self) -> None:

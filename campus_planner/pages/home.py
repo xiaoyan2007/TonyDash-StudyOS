@@ -348,6 +348,23 @@ class HomePage(QWidget):
         setattr(self, count_attr, chip)
         return row
 
+    def showEvent(self, event):  # noqa: N802 - Qt 命名
+        try:
+            super().showEvent(event)
+        except RuntimeError:
+            pass
+        # 页面重新可见才重新开表：隐藏着还每秒跑一次纯属浪费 CPU（F16-ui）。
+        if getattr(self, "_timer", None) is not None:
+            self._timer.start()
+
+    def hideEvent(self, event):  # noqa: N802 - Qt 命名
+        try:
+            super().hideEvent(event)
+        except RuntimeError:
+            pass
+        if getattr(self, "_timer", None) is not None:
+            self._timer.stop()
+
     def _tick(self):
         now = datetime.now()
         self.clock.setText(now.strftime("%H:%M"))
@@ -357,6 +374,25 @@ class HomePage(QWidget):
         self.eyebrow.setText(f"{now.year} 年 {now.month} 月 {now.day} 日 · {weekdays[now.weekday()]}")
 
     # -- 数据
+    def set_week(self, week: int) -> None:
+        """外部换周（课程表页 ← →）时同步主页的第 N 周 chip 与周概览。
+
+        旧实现里主页只认「本周」（``core.current_week``），用户在课程表页
+        翻到第 8 周，主页的 chip 还写着「第 5 周」，两边对不上（F4-ui）。
+        """
+        if self.data is None:
+            return
+        week = max(1, min(int(week), int(self.data.settings.total_weeks or 1)))
+        self.week_chip.setText(f"第 {week} 周")
+        today = Date.today()
+        todays = [c for c in self.data.courses
+                  if c.day == today.isoweekday()
+                  and core.course_in_week(c, week,
+                                          self.data.settings.total_weeks)]
+        todays.sort(key=lambda c: c.start)
+        self._render_courses(todays)
+        self._render_week(week, todays)
+
     def set_data(self, data: core.AppData):
         self.data = data
         self._tick()

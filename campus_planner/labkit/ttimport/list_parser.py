@@ -289,7 +289,7 @@ def parse_blocks(blocks: Sequence[dict[str, Any]], *, source: str = "photo",
     min_x = min(item.x for item in items)
     # 左侧星期列很窄（实测星期字 x≈41-44，节次列 x≈135）：
     # 用 min_x 的两倍而不是图宽的 15%（后者会把节次列也划进左侧区）
-    limit = max(min_x * 2.2, 60.0) if width <= 0 else max(min_x * 2.2, 60.0)
+    limit = max(min_x * 2.2, 60.0)
     weekday_rows = _scan_weekday_column(items, limit)
     result.meta["xLimit"] = round(limit, 1)
     result.meta["weekdayRows"] = len(weekday_rows)

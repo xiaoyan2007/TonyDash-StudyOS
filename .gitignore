@@ -86,3 +86,7 @@ ehthumbs.db
 # ---- 用户反馈截图（不参与发布）----
 /bug*.png
 /result samples.png
+
+# ---- 审计期临时产物（探针脚本、补丁脚本、样本数据）----
+/tests/_audit_tmp/
+/tests/_tmp/

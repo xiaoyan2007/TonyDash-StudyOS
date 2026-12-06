@@ -27,8 +27,8 @@ import hashlib
 import json
 import os
 import shutil
-import socket
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 import zipfile
@@ -84,9 +84,11 @@ def _resolve_wheel(project: str, version: str | None,
     """
     api = f"https://pypi.org/pypi/{project}/{version}/json" if version \
         else f"https://pypi.org/pypi/{project}/json"
-    socket.setdefaulttimeout(15)
+    # 旧实现用 ``socket.setdefaulttimeout(15)`` —— 那是**全局**副作用，
+    # 装完 OCR 组件之后整个进程的所有 socket 都超时 15 秒，别处的长连接
+    # 会被无声掐断（L1）。改成只给这次请求设超时。
     req = urllib.request.Request(api, headers={"User-Agent": "TonyDash-StudyOS/1.5"})
-    with urllib.request.urlopen(req) as resp:
+    with urllib.request.urlopen(req, timeout=15) as resp:
         data = json.loads(resp.read())
     if version is None:
         version = data["info"]["version"]
@@ -227,6 +229,29 @@ def build_plan() -> EnvPlan:
     return EnvPlan(wheels, total)
 
 
+def _safe_extract(zf: zipfile.ZipFile, target: Path) -> None:
+    """解压 wheel，但**只允许**落在 target 里的成员（L5）。
+
+    ``ZipFile.extractall`` 默认不做路径校验；虽然当前 CPython 已经拦住了
+    ``..`` 穿越，但代码层没有任何检查，依赖的是解释器实现细节。这里自己
+    逐个校验：绝对路径、盘符、``..`` 一律拒绝。
+    """
+    root = target.resolve()
+    for info in zf.infolist():
+        name = info.filename
+        if not name or name.startswith("/") or name.startswith("\\"):
+            raise RuntimeError(f"{name} 的压缩包成员路径不合法")
+        if len(name) > 1 and name[1] == ":":
+            raise RuntimeError(f"{name} 的压缩包成员路径不合法")
+        parts = [p for p in name.replace("\\", "/").split("/") if p]
+        if any(p == ".." for p in parts):
+            raise RuntimeError(f"{name} 的压缩包成员路径不合法")
+        dest = (root / Path(*parts)).resolve()
+        if dest != root and root not in dest.parents:
+            raise RuntimeError(f"{name} 的压缩包成员路径不合法")
+    zf.extractall(root)
+
+
 class EnvInstaller:
     """下载 + 校验 + 解压一条龙。**在 QThread 里 run()**（见 UI 模块）。
 
@@ -242,7 +267,8 @@ class EnvInstaller:
                  on_file: Callable[[str, int, int], None] | None = None,
                  on_progress: Callable[[int, int], None] | None = None,
                  on_speed: Callable[[float], None] | None = None,
-                 on_error: Callable[[str], None] | None = None):
+                 on_error: Callable[[str], None] | None = None,
+                 force: bool = False):
         self.on_stage = on_stage or (lambda t: None)
         self.on_file = on_file or (lambda n, i, t: None)
         self.on_progress = on_progress or (lambda d, t: None)
@@ -250,14 +276,25 @@ class EnvInstaller:
         self.on_error = on_error or (lambda t: None)
         self.cancelled = False
         self._last_error = ""
+        #: ``True`` = 无视「已安装」标记，强制重装（M1）。
+        #: 旧实现的 ``run()`` 一看到 marker 就直接返回 True，于是界面上的
+        #: 「重新下载安装组件」按钮**什么也没做** —— 用户点了没反应，
+        #: 组件还是坏的。
+        self.force = bool(force)
 
     # -- 主入口 ---------------------------------------------------------
     def run(self) -> bool:
         """执行安装。**幂等**：runtime 目录已有完成标记时直接返回 True，
         不重复下载（防止「装完再点识别又开始下载」）。"""
-        if (RUNTIME_DIR / MARKER).is_file():
+        if (RUNTIME_DIR / MARKER).is_file() and not self.force:
             activate_runtime()
             return True
+        if self.force:
+            # 强制重装：把旧标记和旧组件清掉，避免新旧混装。
+            try:
+                (RUNTIME_DIR / MARKER).unlink()
+            except OSError:
+                pass
         try:
             ok = self._run_inner()
             if not ok:
@@ -270,51 +307,78 @@ class EnvInstaller:
 
     def _run_inner(self) -> bool:
         RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
-        tmp = RUNTIME_DIR / "_downloads"
-        tmp.mkdir(exist_ok=True)
-
-        self.on_stage("正在解析组件版本…")
-        plan = build_plan()
-
-        # -- 下载 --
-        self.on_stage("正在下载 OCR 组件")
-        done_total = 0
-        downloaded: list[tuple[WheelSpec, Path]] = []
-        for idx, spec in enumerate(plan.wheels, 1):
-            if self.cancelled:
+        # 每次安装用**独立**的临时目录（M3）。
+        # 旧实现固定用 ``RUNTIME_DIR / "_downloads"``，文件名也固定是
+        # wheel 的原名：两个安装进程同时跑就会互相覆盖半个文件，
+        # 解压时炸掉或装出一堆坏组件。
+        tmp = Path(tempfile.mkdtemp(prefix="dl-", dir=str(RUNTIME_DIR)))
+        lock = RUNTIME_DIR / ".install.lock"
+        lock_fd = None
+        try:
+            # 同机只允许一个安装进程：抢不到锁就退出，别把运行时搞烂。
+            try:
+                lock_fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.write(lock_fd, str(os.getpid()).encode("ascii"))
+            except FileExistsError:
+                self.on_error("另一个窗口正在安装 OCR 组件，请等它装完再试。")
                 return False
-            self.on_file(spec.filename, idx, len(plan.wheels))
-            dest = tmp / spec.filename
-            size = self._download(spec, dest, done_total, plan.total_bytes)
-            done_total += size
-            downloaded.append((spec, dest))
 
-        # -- 校验 + 解压 --
-        self.on_stage("正在解压组件…")
-        for idx, (spec, dest) in enumerate(downloaded, 1):
-            if self.cancelled:
-                return False
-            self.on_file(spec.filename, idx, len(downloaded))
-            if spec.md5:
-                got = hashlib.md5(dest.read_bytes()).hexdigest()
-                if got != spec.md5:
-                    raise RuntimeError(f"{spec.filename} 校验失败（下载不完整，请重试）")
-            with zipfile.ZipFile(dest) as z:
-                z.extractall(RUNTIME_DIR)
+            self.on_stage("正在解析组件版本…")
+            plan = build_plan()
 
-        # -- 标记完成 --
-        (RUNTIME_DIR / MARKER).write_text(json.dumps({
-            "installed": [w.filename for w, _ in downloaded],
-            "python": f"{sys.version_info.major}.{sys.version_info.minor}",
-        }, ensure_ascii=False, indent=1), encoding="utf-8")
-        shutil.rmtree(tmp, ignore_errors=True)
-        self.on_stage("安装完成")
-        activate_runtime()
-        return True
+            # -- 下载 --
+            self.on_stage("正在下载 OCR 组件")
+            done_total = 0
+            downloaded: list[tuple[WheelSpec, Path]] = []
+            for idx, spec in enumerate(plan.wheels, 1):
+                if self.cancelled:
+                    return False
+                self.on_file(spec.filename, idx, len(plan.wheels))
+                dest = tmp / spec.filename
+                size = self._download(spec, dest, done_total, plan.total_bytes,
+                                       expected_md5=spec.md5)
+                done_total += size
+                downloaded.append((spec, dest))
+
+            # -- 校验 + 解压 --
+            self.on_stage("正在解压组件…")
+            for idx, (spec, dest) in enumerate(downloaded, 1):
+                if self.cancelled:
+                    return False
+                self.on_file(spec.filename, idx, len(downloaded))
+                with zipfile.ZipFile(dest) as z:
+                    _safe_extract(z, RUNTIME_DIR)
+
+            # -- 标记完成 --
+            (RUNTIME_DIR / MARKER).write_text(json.dumps({
+                "installed": [w.filename for w, _ in downloaded],
+                "python": f"{sys.version_info.major}.{sys.version_info.minor}",
+            }, ensure_ascii=False, indent=1), encoding="utf-8")
+            self.on_stage("安装完成")
+            activate_runtime()
+            return True
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+            if lock_fd is not None:
+                try:
+                    os.close(lock_fd)
+                except OSError:
+                    pass
+                try:
+                    lock.unlink()
+                except OSError:
+                    pass
 
     # -- 下载单个 wheel（镜像回退 + 速度回调 + 取消）----------------------
     def _download(self, spec: WheelSpec, dest: Path,
-                  done_before: int, grand_total: int) -> int:
+                  done_before: int, grand_total: int,
+                  expected_md5: str = "") -> int:
+        """下载一个 wheel；镜像失败（含**校验不过**）就换下一个源（M2）。
+
+        旧实现的 md5 校验在**镜像循环外面**：镜像返回了截断的内容，
+        校验失败后直接抛异常，不会回退到 PyPI 重新下一份完整的。
+        现在每个源下载完就地校验，不过就当这个源失败，继续试下一个。
+        """
         last_err: Exception | None = None
         for url in (spec.url_tuna, spec.url):
             if self.cancelled:
@@ -340,6 +404,15 @@ class EnvInstaller:
                         if now - stamp_last >= 0.5:
                             self.on_speed((got - got_last) / (now - stamp_last))
                             stamp_last, got_last = now, got
+                if expected_md5:
+                    got_md5 = hashlib.md5(dest.read_bytes()).hexdigest()
+                    if got_md5 != expected_md5:
+                        # 校验不过：这个源给的是坏的（多半是截断），
+                        # 当成失败换下一个源。
+                        last_err = RuntimeError(
+                            f"{spec.filename} 校验失败（下载不完整）"
+                        )
+                        continue
                 return got
             except Exception as exc:  # noqa: BLE001 - 换下一个镜像
                 last_err = exc

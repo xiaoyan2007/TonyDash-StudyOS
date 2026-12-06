@@ -27,6 +27,34 @@ _NICKNAME = ("体育", "英语", "数学", "语文", "物理", "化学", "生物
              "地理", "政治", "音乐", "美术", "书法", "劳动", "自习", "班会")
 
 
+def _week_key(course: DraftCourse) -> str:
+    """给课程算一个「周次身份」字符串，用来判断两门课的周次是否同一批。
+
+    ``all`` / ``odd`` / ``even`` 各是各的；custom 用清洗后的周次文本；
+    单双周标记（``parity``）优先于 ``all``。
+    """
+    parity = (course.parity or "").strip().lower()
+    if parity:
+        return f"parity:{parity}"
+    mode = (course.mode or "all").strip().lower()
+    if mode in ("odd", "even"):
+        return mode
+    if mode == "all":
+        return "all"
+    text = (course.weeks_text or "").strip()
+    return f"custom:{text}" if text else "all"
+
+
+def _same_weeks(a: DraftCourse, b: DraftCourse) -> bool:
+    """两门课的周次是不是同一批。
+
+    「每周都上」和「单周」显然不同；「1-8周」和「1-8」是同一批。
+    比较不出来（两边都没有具体周次）时按**相同**处理，宁可合并也不要
+    把一门课拆成两条。
+    """
+    return _week_key(a) == _week_key(b)
+
+
 def split_time_slots(text: str) -> list[tuple[str, str]]:
     """从时间栏文本里抽出 ``[(开始, 结束)]``，如 ``[("08:00","08:45")]``。"""
     out: list[tuple[str, str]] = []
@@ -247,8 +275,11 @@ def parse_cell(
 def merge_adjacent(courses: list[DraftCourse]) -> list[DraftCourse]:
     """把被节次线切成上下两半的同一门课合回一条。
 
-    仅当「课程名相同、星期相同、节次首尾相接」时才合并（修掉坑⑧：
-    同名但不相邻绝不能合并，否则会合出「第 1-6 节」这种假课）。
+    仅当「课程名相同、星期相同、节次首尾相接、**周次相同**」时才合并
+    （修掉坑⑧：同名但不相邻绝不能合并，否则会合出「第 1-6 节」这种假课）。
+
+    周次必须参与判定：单周的上半 + 双周的下半是两门不同的课，旧实现
+    直接合并，双周那半就没了（F9-imp）。
     """
     out: list[DraftCourse] = []
     for course in courses:
@@ -259,6 +290,7 @@ def merge_adjacent(courses: list[DraftCourse]) -> list[DraftCourse]:
                 and prev.day == course.day
                 and prev.end + 1 == course.start
                 and prev.location == course.location
+                and _same_weeks(prev, course)
             )
             if same:
                 prev.end = course.end

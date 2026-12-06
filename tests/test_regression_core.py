@@ -51,8 +51,11 @@ class TestParseWeeksText(unittest.TestCase):
     def test_empty_and_out_of_range(self):
         self.assertEqual(core.parse_weeks_text("", 18), [])
         self.assertEqual(core.parse_weeks_text("   ", 18), [])
-        # 超出学期长度的周次要被裁掉，不能整学期都上
-        self.assertEqual(core.parse_weeks_text("20-22", 18), [])
+        # 超出学期长度的周次**不能被裁掉**：裁掉后上层会把「空集」当成
+        # 「没有周次信息」，这门课就静默变成整学期每周都上（F10-imp）。
+        # 正确做法是保留周次，让它这学期不显示。
+        self.assertEqual(core.parse_weeks_text("20-22", 18), [20, 21, 22])
+        self.assertEqual(core.parse_weeks_text("17-20", 16), [17, 18, 19, 20])
 
     def test_matches_import_layer(self):
         """core 和导入层必须给出同一份周次集合。"""

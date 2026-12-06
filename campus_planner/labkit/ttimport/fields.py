@@ -18,10 +18,20 @@ RE_WEEKDAY_EN = re.compile(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\w*\b", re.I)
 RE_PERIOD_RANGE = re.compile(r"第?\s*(\d{1,2})\s*[-—–~～至到]\s*(\d{1,2})\s*节")
 RE_PERIOD_SINGLE = re.compile(r"第\s*(\d{1,2})\s*节")
 RE_PERIOD_BARE = re.compile(r"^\s*(\d{1,2})\s*节\s*$")
+#: 「1-2」「3」这种**不带「节」字**的节次写法。
+#:
+#: 课表格的「节次」列经常就写「1-2」或「3」，硬要求结尾有「节」字会让
+#: 整行课被丢掉（F15-imp）。这里只认「纯数字 / 纯数字区间」这种不会误伤
+#: 课程内容的形态；像「1-16周」这种带其它内容的仍然不会被认成节次。
+RE_PERIOD_RANGE_BARE = re.compile(r"^\s*(\d{1,2})\s*[-—–~～至到]\s*(\d{1,2})\s*$")
+RE_PERIOD_NUM_BARE = re.compile(r"^\s*(\d{1,2})\s*$")
 
 #: 周次必须带「周」字 —— 放宽到裸数字会把课程编号 `_29` 当成第 29 周（踩坑④）
+#: 分隔符集合必须和 :func:`clean_weeks_text` 一致：``,，、.。·•;；/``。
+#: 两处定义曾经不一致（F26-imp），导致「1、3、5周」在一处被识别、在另一处
+#: 被清洗掉顿号。
 RE_WEEKS_SUFFIX = re.compile(
-    r"((?:\d{1,2}(?:\s*[-—–~～至到]\s*\d{1,2})?)(?:\s*[,，、.。·•]\s*\d{1,2}(?:\s*[-—–~～至到]\s*\d{1,2})?)*)\s*周"
+    r"((?:\d{1,2}(?:\s*[-—–~～至到]\s*\d{1,2})?)(?:\s*[,，、.。·•;；/]\s*\d{1,2}(?:\s*[-—–~～至到]\s*\d{1,2})?)*)\s*周"
 )
 RE_WEEK_SINGLE = re.compile(r"第?\s*(\d{1,2})\s*周")
 
@@ -157,8 +167,13 @@ def extract_weekday(text: str) -> int | None:
     return None
 
 
-def extract_periods(text: str) -> tuple[int, int] | None:
-    """取节次范围；单节返回 ``(n, n)``。"""
+def extract_periods(text: str, *, allow_bare: bool = False) -> tuple[int, int] | None:
+    """取节次范围；单节返回 ``(n, n)``。
+
+    ``allow_bare=True`` 时额外认「1-2」「3」这种**不带「节」字**的写法。
+    默认关着，因为同一个函数也被用来在自由文本里找节次 —— 那时候裸数字
+    很可能是别的意思（比如周次、课程编号）。
+    """
     value = clean(text)
     match = RE_PERIOD_RANGE.search(value)
     if match:
@@ -170,6 +185,15 @@ def extract_periods(text: str) -> tuple[int, int] | None:
     match = RE_PERIOD_BARE.match(value)
     if match:
         return int(match.group(1)), int(match.group(1))
+    if allow_bare:
+        match = RE_PERIOD_RANGE_BARE.match(value)
+        if match:
+            low, high = int(match.group(1)), int(match.group(2))
+            return (low, high) if low <= high else (high, low)
+        match = RE_PERIOD_NUM_BARE.match(value)
+        if match:
+            n = int(match.group(1))
+            return n, n
     return None
 
 

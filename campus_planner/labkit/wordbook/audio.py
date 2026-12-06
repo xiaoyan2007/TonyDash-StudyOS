@@ -9,6 +9,10 @@
 
 from __future__ import annotations
 
+import hashlib
+import os
+import tempfile
+
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable
@@ -24,14 +28,32 @@ _UNSAFE = re.compile(r'[\\/:*?"<>|\r\n\t]+')
 _RE_WS = re.compile(r"\s+")
 MAX_STEM = 80
 
+#: 缓存里最多留多少个发音文件（L4）。旧实现只增不减，查一万个生词就能把
+#: 磁盘塞满；这里按**最后修改时间**淘汰最旧的。
+MAX_FILES = 2000
+#: 缓存总体积上限（字节）。
+MAX_BYTES = 200 * 1024 * 1024
+
 
 def safe_stem(text: str) -> str:
-    """把查询词变成安全的文件名主干。"""
-    stem = _UNSAFE.sub("_", str(text or "")).strip(" .")
+    """把查询词变成安全的文件名主干。
+
+    旧实现把 ``/ : * ? " < > |`` 全换成 ``_``，于是 ``a/b``、``a:b``、``a*b``
+    都变成 ``a_b`` —— 三个不同的词共用同一个 mp3，下载其中一个发音会顶掉另外
+    两个（L3）。现在保留可读部分，再补一段**哈希**做区分。
+    """
+    raw = str(text or "")
+    stem = _UNSAFE.sub("_", raw).strip(" .")
     stem = _RE_WS.sub(" ", stem)
     if len(stem) > MAX_STEM:
         stem = stem[:MAX_STEM].rstrip()
-    return stem or "audio"
+    stem = stem or "audio"
+    # 只有在「清洗后和原词不一致」时才需要哈希后缀，避免正常单词的
+    # 文件名变得又长又难看。
+    if stem != raw or _UNSAFE.search(raw):
+        digest = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:8]
+        stem = f"{stem}-{digest}"
+    return stem
 
 
 class AudioStore:
@@ -49,8 +71,24 @@ class AudioStore:
         return f"{accent or 'uk'}/{safe_stem(norm)}.mp3"
 
     def resolve(self, rel: str) -> Path:
-        """把单词本里记的相对路径还原成绝对路径。"""
-        return self.root / rel.replace("\\", "/")
+        """把单词本里记的相对路径还原成绝对路径（**不许越界**）。
+
+        旧实现直接 ``self.root / rel``，单词本 JSON 里写
+        ``../../../../Windows/win.ini`` 就能读出 root 之外的文件（M12）。
+        现在把结果限制在 root 之内，越界一律当作不存在。
+        """
+        text = str(rel or "").replace("\\", "/").strip()
+        if not text:
+            return self.root
+        candidate = (self.root / text)
+        try:
+            root = self.root.resolve()
+            resolved = candidate.resolve()
+        except OSError:
+            return self.root
+        if resolved != root and root not in resolved.parents:
+            return self.root
+        return resolved
 
     # ------------------------------------------------------------------ 读写
     def has(self, norm: str, accent: str) -> bool:
@@ -68,10 +106,65 @@ class AudioStore:
     def save(self, norm: str, accent: str, data: bytes) -> Path:
         path = self.path_for(norm, accent)
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".mp3.part")
-        tmp.write_bytes(data)
-        tmp.replace(path)
+        # 旧实现用固定的 ``xxx.mp3.part`` 当临时名，两个线程同时存同一个词
+        # 就会互相把对方的临时文件删掉/改名 ⇒ FileNotFoundError（M13）。
+        # 现在用 mkstemp 生成唯一临时名。
+        fd, tmp_name = tempfile.mkstemp(
+            prefix=f".{path.stem}.", suffix=".mp3.part", dir=str(path.parent)
+        )
+        try:
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(data)
+            os.replace(tmp_name, path)
+        except BaseException:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+            raise
+        self.prune(keep=path)
         return path
+
+    # ------------------------------------------------------------------ 淘汰
+    def prune(self, keep: Path | None = None) -> int:
+        """把缓存控制在上限内，删掉最久没用的文件（L4）。
+
+        返回删掉的文件数。``keep`` 里的文件一定保留（正在下载的那个）。
+        """
+        try:
+            files = [p for p in self.root.rglob("*.mp3") if p.is_file()]
+        except OSError:
+            return 0
+        if not files:
+            return 0
+        try:
+            files.sort(key=lambda p: p.stat().st_mtime)
+        except OSError:
+            return 0
+        removed = 0
+        total = 0
+        for path in files:
+            try:
+                total += path.stat().st_size
+            except OSError:
+                continue
+        over_bytes = total > MAX_BYTES
+        index = 0
+        while index < len(files) and (len(files) - index > MAX_FILES or over_bytes):
+            path = files[index]
+            index += 1
+            if keep is not None and path == keep:
+                continue
+            try:
+                size = path.stat().st_size
+                path.unlink()
+                removed += 1
+                total -= size
+            except OSError:
+                continue
+            if total <= MAX_BYTES and len(files) - index <= MAX_FILES:
+                break
+        return removed
 
     def remove(self, norm: str, accents: tuple[str, ...] = ("uk", "us")) -> int:
         removed = 0

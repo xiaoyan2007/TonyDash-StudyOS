@@ -224,10 +224,18 @@ class ImportResult:
                     course.weeks_text = ""
                     course.parity = ""
                 else:
-                    course.mode = "all"
-                    course.weeks_text = ""
-                    course.parity = ""
-                    course.issues.append("没有周次信息，已按全周处理")
+                    if course.weeks_text.strip():
+                        # 文本认不出来（多半是 OCR 噪声）：**保留原文**，
+                        # 让用户在预览里看到并手动改。旧实现直接清空周次
+                        # 文本并改成「每周都上」，语义永久丢失（F2-imp）。
+                        course.mode = "custom"
+                        course.parity = ""
+                        course.issues.append("周次没看懂，已按原样保留，请核对")
+                    else:
+                        course.mode = "all"
+                        course.weeks_text = ""
+                        course.parity = ""
+                        course.issues.append("没有周次信息，已按全周处理")
             elif course.mode in ("odd", "even"):
                 course.week_list = []
             elif not course.week_list:

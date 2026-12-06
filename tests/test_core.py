@@ -38,7 +38,10 @@ class TestWeeks(unittest.TestCase):
     def test_custom(self):
         self.assertEqual(sorted(core.expand_weeks(core.WeekSpec("custom", "1-3, 6、8"), 18)), [1, 2, 3, 6, 8])
         self.assertEqual(core.expand_weeks(core.WeekSpec("custom", "1~3"), 18), {1, 2, 3})
-        self.assertEqual(core.expand_weeks(core.WeekSpec("custom", "20-22"), 18), set())
+        # 越界周次**不再被裁掉**：文本写「20-22 周」就是 20-22 周，
+        # 裁掉会让上层以为「没有周次信息」，把这门课变成整学期每周都上
+        # （F10-imp）。这学期（18 周）里它自然不会显示。
+        self.assertEqual(core.expand_weeks(core.WeekSpec("custom", "20-22"), 18), {20, 21, 22})
 
     def test_label(self):
         self.assertEqual(core.weeks_label(core.WeekSpec("all"), 18), "1-18 周")

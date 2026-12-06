@@ -40,12 +40,33 @@ PDF_SUFFIXES = (".pdf",)
 
 
 def _read_text(path: Path) -> str:
-    for encoding in ("utf-8-sig", "utf-8", "gbk", "gb18030", "utf-16"):
+    """按正确顺序读文本文件。
+
+    旧顺序 utf-8-sig → utf-8 → gbk → gb18030 → utf-16 里，utf-8 排在
+    utf-16 前面：UTF-16（无 BOM）会被 utf-8 抢先「解码成功」，得到满屏
+    带 NUL 的乱码（F14-imp）。现在先看 BOM，再按 NUL 占比猜 UTF-16。
+    """
+    raw = path.read_bytes()
+    if raw.startswith(b"\xef\xbb\xbf"):
+        return raw.decode("utf-8-sig", errors="replace")
+    if raw.startswith(b"\xff\xfe"):
+        return raw.decode("utf-16-le", errors="replace")
+    if raw.startswith(b"\xfe\xff"):
+        return raw.decode("utf-16-be", errors="replace")
+    sample = raw[:4096]
+    if sample:
+        zeros = sample.count(0)
+        if zeros and zeros * 4 >= len(sample):
+            try:
+                return raw.decode("utf-16-le")
+            except UnicodeDecodeError:
+                pass
+    for encoding in ("utf-8", "gbk", "gb18030"):
         try:
-            return path.read_text(encoding=encoding)
-        except (UnicodeDecodeError, UnicodeError):
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
             continue
-    return path.read_text(encoding="utf-8", errors="replace")
+    return raw.decode("utf-8", errors="replace")
 
 
 def _ocr_image(path: Path) -> tuple[list[dict], float]:
@@ -104,7 +125,12 @@ def parse_file(path: str | os.PathLike[str], *, total: int = 0,
             return pdf_parser.parse_pdf(target, total=total, progress=progress)
         except Exception as exc:  # noqa: BLE001 - PDF 失败要能降级到 OCR
             result = ImportResult(source="pdf")
-            result.warnings.append(f"PDF 解析失败：{type(exc).__name__}: {exc}")
+            result.warnings.append(
+                f"PDF 解析失败（{target.name}）：{type(exc).__name__}: {exc}"
+            )
+            # 标记成「这个文件没解析成功」，让 :func:`parse_many` 能把它
+            # 单独列出来，而不是混在「没认出课程」里（F25-imp）。
+            result.meta["failed"] = True
             result.finalize()
             _mark(progress, f"PDF 解析失败 {target.name}")
             return result
@@ -160,6 +186,15 @@ def parse_image(path: str | os.PathLike[str], *, total: int = 0,
 
     target = Path(path)
     progress = as_progress(progress, text=f"识别图片 {target.name}")
+
+    # 先用**不花 OCR 钱**的办法判断这是不是网格视图：找格线只是像素运算。
+    #
+    # 旧实现为了判断版式先跑一遍整图 OCR，判完不是列表视图又要跑一遍网格
+    # OCR —— 同一张图被 OCR 两次，冷启动白白多花 2~3 秒（F24-imp）。
+    if _looks_grid_view(target):
+        return ocr_mod.parse_image(target, total=total, debug_dir=debug_dir,
+                                   progress=progress)
+
     try:
         blocks, width = _ocr_image(target)
     except Exception:  # noqa: BLE001 - OCR 引擎不可用时交给网格流程抛出可读错误
@@ -168,6 +203,16 @@ def parse_image(path: str | os.PathLike[str], *, total: int = 0,
         return list_parser.parse_blocks(blocks, source="photo", width=width,
                                         progress=progress, total=total)
     return ocr_mod.parse_image(target, total=total, debug_dir=debug_dir, progress=progress)
+
+
+def _looks_grid_view(path: Path) -> bool:
+    """只靠像素判断是不是网格视图（不跑 OCR）。"""
+    try:
+        image = ocr_mod.load_image(path)
+        ys, xs, _relaxed = ocr_mod.detect_grid(image)
+    except Exception:  # noqa: BLE001 - 读图失败就交给后面的流程报错
+        return False
+    return len(ys) >= 3 and len(xs) >= 3
 
 
 def parse_many(paths: Sequence[str | os.PathLike[str]], *, total: int = 0,
@@ -186,21 +231,46 @@ def parse_many(paths: Sequence[str | os.PathLike[str]], *, total: int = 0,
     progress = as_progress(progress, text="开始识别")
     results: list[ImportResult] = []
     skipped: list[str] = []
+    empty: list[str] = []
+    failed: list[str] = []
     share = max(1, len(paths))
     for index, item in enumerate(paths):
         if progress is not None:
             progress.set(index / share, text=f"识别中 {index + 1}/{share}：{Path(item).name}")
         slice_progress = progress.slice(1.0 / share) if progress is not None else None
         try:
-            results.append(parse_file(item, total=total, progress=slice_progress))
+            one = parse_file(item, total=total, progress=slice_progress)
         except Exception as exc:  # noqa: BLE001 - 单个文件失败不能拖垮整批
             skipped.append(f"{Path(item).name}：{type(exc).__name__}: {exc}")
+            if progress is not None:
+                progress.set((index + 1) / share,
+                             text=f"完成 {index + 1}/{share}：{Path(item).name}")
+            continue
+        results.append(one)
+        if one.meta.get("failed"):
+            failed.append(Path(item).name)
+        if not one.courses:
+            # 解析成功但一门课都没有：也要说出来。旧实现只把**异常**记进
+            # warnings，用户看到「识别完成」却一门课都没有，还以为是自己
+            # 的课表格式不对（F25-imp）。
+            name = Path(item).name
+            if name not in failed:
+                empty.append(name)
         if progress is not None:
             progress.set((index + 1) / share, text=f"完成 {index + 1}/{share}：{Path(item).name}")
     merged = merge_results(results, source="merged")
     merged.meta["inputs"] = [Path(p).name for p in paths]
     if skipped:
-        merged.warnings.extend(skipped)
+        merged.warnings.extend(f"没能识别：{item}" for item in skipped)
+        merged.meta["failed"] = list(skipped)
+    if failed:
+        merged.warnings.extend(f"没能识别：{name}" for name in failed)
+        merged.meta.setdefault("failed", []).extend(failed)
+    if empty:
+        merged.warnings.extend(f"没能从这个文件里认出课程：{name}" for name in empty)
+        merged.meta.setdefault("empty", []).extend(empty)
+    if skipped and not results:
+        merged.warnings.insert(0, "所有文件都没能识别成功，请检查文件格式后重试。")
     if progress is not None:
         progress.set(1.0, text=f"识别完成，共合并 {len(results)} 个来源")
     return merged

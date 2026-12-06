@@ -37,6 +37,12 @@ FILE_FILTER = (
 #: OCR 引擎状态只探测一次（第一次探测要 1~3 秒）
 _OCR_STATE: tuple[bool, str] | None = None
 
+#: 上次探测时**内置 OCR 组件**的具体失败原因（M14）。
+#:
+#: 旧实现把它写成了函数内的局部变量，后面却用 ``globals().get(...)`` 去取 ——
+#: 永远拿不到，于是不管组件坏在哪，用户看到的都是「未知原因」。
+_RUNTIME_IMPORT_ERROR: str | None = None
+
 
 def ocr_state(refresh: bool = False) -> tuple[bool, str]:
     """截图识别可用性。
@@ -45,8 +51,9 @@ def ocr_state(refresh: bool = False) -> tuple[bool, str]:
     ② 开发机 ``lab/.venv``（子进程）。都没有 → ``(False, 说明)``，
     绝不让导入页因为 OCR 挂掉而开不起来。
     """
-    global _OCR_STATE
+    global _OCR_STATE, _RUNTIME_IMPORT_ERROR
     if _OCR_STATE is None or refresh:
+        _RUNTIME_IMPORT_ERROR = None
         try:
             from campus_planner import ocr_env
 
@@ -62,6 +69,8 @@ def ocr_state(refresh: bool = False) -> tuple[bool, str]:
                 except Exception as exc:  # noqa: BLE001
                     _RUNTIME_IMPORT_ERROR = (
                         f"OCR 组件加载失败：{type(exc).__name__}: {exc}")
+                else:
+                    _RUNTIME_IMPORT_ERROR = None
         except Exception:  # noqa: BLE001 - 下载组件不可用就继续探测 venv
             pass
         try:
@@ -69,7 +78,7 @@ def ocr_state(refresh: bool = False) -> tuple[bool, str]:
 
             _OCR_STATE = lab_ocr.status(refresh=refresh)
         except Exception as exc:  # noqa: BLE001 - 探测失败降级，不阻断页面
-            detail = globals().get("_RUNTIME_IMPORT_ERROR")
+            detail = _RUNTIME_IMPORT_ERROR
             _OCR_STATE = (False, f"OCR 引擎不可用：{type(exc).__name__}: {exc}"
                           + (f"（{detail}）" if detail else ""))
     return _OCR_STATE

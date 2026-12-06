@@ -143,14 +143,26 @@ def infer_mode(weeks, total: int) -> tuple[str, str]:
     return "custom", compress_ranges(values)
 
 
+#: 周次号的合理上限。超过它的数字才可能是「两个周次粘在一起」；
+#: 18 这种**看起来就是**一个周次号的数字不能拆（拆开就凭空造出第 1、8 周）。
+PLAUSIBLE_MAX_WEEK = 30
+
+
 def _split_glued(value: int, upper: int) -> list[int] | None:
     """把 OCR 吞掉分隔符后粘在一起的数字拆回两个，例如 ``46`` → ``[4, 6]``。
 
     只在**恰好一种**切分让两段都落在 ``1..upper`` 时才采用。理由：真实学期不会
     超过 ``upper`` 周，所以超出上限的 ``46`` 必然是 ``4`` 和 ``6`` 粘住了；而
     ``1016`` 有 ``1|016`` 与 ``10|16`` 两种可能，就宁可不动、按告警交给用户。
+
+    **只有明显超出周次上限的数字才允许拆**（F22-imp）：学期 16 周时遇到
+    ``16-18周``，``18`` 越界后若继续拆，就会被当成 ``1|8``，凭空多出第 1、8 周
+    还丢掉真正的第 18 周。这种「越界但仍像周次号」的数字应当按越界处理。
     """
-    digits = str(int(value))
+    value = int(value)
+    if value <= PLAUSIBLE_MAX_WEEK:
+        return None
+    digits = str(value)
     if len(digits) < 2:
         return None
     fits: list[tuple[int, int]] = []
@@ -234,8 +246,9 @@ def _expand_token(token: str, upper: int) -> tuple[set[int], set[int], list[str]
             bad.add(high)
             numbers.add(low)
     else:
-        bad.add(low)
-        bad.add(high)
+        # 两端都越界（学期 16 周却写着「18-20周」）：整段都记成越界，
+        # 保留真实范围，别只留下两个端点（F21-imp）。
+        bad.update(range(min(low, high), max(low, high) + 1))
     return numbers, bad, notes
 
 
@@ -327,6 +340,18 @@ def parse_week_expr(
     if not numbers:
         if parity:
             result.mode = parity
+            return result
+        if out_of_range:
+            # 周次全部越界（例如学期 16 周却写着「18-20周」）：**不能当成
+            # 每周都上**（F21-imp）。旧实现把空集合留给上层，上层再把
+            # 「空」解释成「没有周次信息」，于是一门只上 18-20 周的课
+            # 静默变成整学期每周都上。这里保留原文，越界周次照实存下。
+            result.weeks = sorted(out_of_range)
+            result.mode = "custom"
+            result.text = compress_ranges(out_of_range)
+            result.warnings.append(
+                "周次超出当前学期，已按原样保留（这学期不会显示）。"
+            )
         return result
 
     weeks = sorted(numbers)
