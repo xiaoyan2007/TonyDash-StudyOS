@@ -151,7 +151,11 @@ D:\Deskface\软件开发\               ← 工作区根（git 仓库，分支 m
    - `changelog.py` 的 `RELEASES` 顶部加新 Release（新增/变更/修复/说明 四类，写用户可感知的行为，不写函数名）
    - 用模块自生成 txt：`changelog.release_plain_text(r)` 写入 `update log/Beta1.x.txt`
    - README.md 同步：版本行、功能清单、发布目录、测试计数
-   - installer/make_eula.py 同步版本与联网披露 → 重新生成 EULA.txt/rtf；TonyDash.nsi 的版本宏与清理旧 exe 行
+   - installer/make_eula.py 同步版本与联网披露 → 重新生成 EULA.txt/rtf
+   - **版本号同步只需一条命令**：`py installer/sync_version.py`
+     （真源 = `core.APP_VERSION`；自动改 TonyDash.nsi 的 APP_VERSION/APP_EXE/APP_SRC/
+     OutFile/VIProductVersion 与 EULA 的版本行。先跑 `py installer/sync_version.py --check`
+     看是否已同步。**不要再手改 nsi 里的版本宏** —— 那正是以前漏改的地方。）
 4. **审查**：正确性/安全/可维护性/性能四类过一遍，发现的 bug 先写回归测试再修
 5. **自测三件套**（全绿才进打包）：
    ```bat
