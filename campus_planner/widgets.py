@@ -20,6 +20,11 @@ from PySide6.QtWidgets import (
 
 from . import theme
 
+try:  # shiboken 用来判断底层 C++ 对象是否已被销毁
+    import shiboken6 as shiboken
+except Exception:  # noqa: BLE001 - 没有就退化成"只靠 try/except 判断"
+    shiboken = None
+
 
 # ---------------------------------------------------------------- 基础
 class GlassCard(QFrame):
@@ -1099,16 +1104,46 @@ class ToastHost(QWidget):
 
     def show_message(self, text: str, kind: str = "ok", action_label: str | None = None,
                      on_action=None, timeout: int = 2600):
-        if self._toast is not None:
-            try:
-                self._toast.deleteLater()
-            except Exception:
-                pass
+        self.hide_current()
         host = self.parentWidget()
         toast = Toast(text, kind, host, action_label, on_action)
         self._toast = toast
+        # Toast 自己会 deleteLater；清掉宿主手里的引用，免得以后再调它
+        # 触发「wrapped C/C++ object of type Toast has been deleted」（F8-ui）。
+        try:
+            toast.destroyed.connect(lambda *_: self._forget(toast))
+        except Exception:  # noqa: BLE001 - 连接失败不影响提示显示
+            pass
         rect = host.rect()
         toast.show_at(rect, timeout)
+
+    def _forget(self, toast) -> None:
+        if self._toast is toast:
+            self._toast = None
+
+    def hide_current(self) -> None:
+        """安全地收起当前提示。
+
+        旧代码在 resizeEvent 里直接 ``self._toast._toast.hide_animated()``，
+        可上一条提示早就 deleteLater 了，调用悬空指针会抛 RuntimeError，
+        导致窗口拖动时崩掉（F8-ui）。
+        """
+        toast = self._toast
+        self._toast = None
+        if toast is None:
+            return
+        try:
+            # 底层 C++ 对象可能已经被销毁（Toast 会自毁），这时碰它就崩
+            if shiboken is not None and not shiboken.isValid(toast):
+                return
+        except Exception:  # noqa: BLE001 - 拿不到有效性就按「可能已死」处理
+            return
+        try:
+            toast.hide_animated()
+        except RuntimeError:  # 底层 C++ 对象已被销毁
+            pass
+        except Exception:  # noqa: BLE001 - 收起提示失败不能影响主流程
+            pass
 
 
 # ---------------------------------------------------------------- 弹窗

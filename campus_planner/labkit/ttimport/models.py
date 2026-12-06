@@ -196,6 +196,11 @@ class ImportResult:
         这一步是「不拆课」能成立的关键：先知道整学期多长，才能判断
         ``1-16周`` 到底是「全周」还是「只上前 16 周」；也只有这样，
         单双周才能被主程序原生识别，而不是塞一段字符串。
+
+        **显式周次必须保留语义**：源表写「1-16周」就永远是「只上前 16 周」，
+        哪怕当前学期总周数恰好也是 16。不能因为「1-16 恰好等于整学期」就把
+        它回判成 ``all`` —— 那样用户事后把学期改成 20 周，这门课就会被放大成
+        「1-20 周每周都上」（F18 / F2-imp）。
         """
         for course in self.courses:
             if course.mode == "custom" or course.parity:
@@ -203,6 +208,9 @@ class ImportResult:
                     course.weeks_text or "", total=0, parity_hint=course.parity)
                 if parsed.weeks:
                     course.week_list = parsed.weeks
+                    # 保留 custom：显式周次文本是用户的语义，不许被 total 抹掉
+                    course.mode = "custom"
+                    course.weeks_text = parsed.text or weeks_mod.compress_ranges(parsed.weeks)
                     for note in parsed.warnings:
                         # 只是「怎么归一的」说明，不算问题：放结果级提示里，
                         # 免得每门单双周课程都在预览里挂一个黄条。
@@ -232,10 +240,16 @@ class ImportResult:
         for course in self.courses:
             if course.mode in ("odd", "even"):
                 course.week_list = sorted(weeks_mod.expand(course.mode, "", self.total_weeks))
-            elif course.week_list:
-                mode, text = weeks_mod.infer_mode(course.week_list, self.total_weeks)
-                course.mode = mode
-                course.weeks_text = text
+            elif course.mode == "custom" and course.week_list:
+                # 单双周且整段周次都落在该奇偶上 → 用主程序原生的 odd/even，
+                # 学期总周数变化时语义不漂移；其余保持 custom 原文本。
+                if course.parity in ("odd", "even"):
+                    native = weeks_mod.expand(course.parity, "", self.total_weeks)
+                    if set(course.week_list) == set(native):
+                        course.mode = course.parity
+                        course.weeks_text = ""
+                        continue
+                course.weeks_text = weeks_mod.compress_ranges(course.week_list)
 
     def dedupe(self) -> int:
         """按 ``key`` 去掉完全重复的行，返回删除条数。
@@ -261,15 +275,35 @@ class ImportResult:
         return removed
 
 
+def apply_total(result: ImportResult, total: int) -> None:
+    """把用户设定的「学期总周数」写进结果。
+
+    ``total <= 0`` 表示用户还没填，交给 :func:`guess_total_weeks` 去推断。
+    传进来的值必须**原样采用**：导入页里用户手动把学期改成 20 周时，
+    结果里的 16 周绝不能把它盖回去（F1-imp）。
+    """
+    try:
+        value = int(total or 0)
+    except (TypeError, ValueError):
+        return
+    if value > 0:
+        result.total_weeks = value
+
+
 def guess_total_weeks(courses) -> int:
-    """从所有课程的最大周次推断学期总周数（至少 16，最多 30）。"""
+    """从所有课程的**显式周次**推断学期总周数（1~30）。
+
+    旧实现把下限写死成 16，还会拿「每周都上」的课当 16 周的依据，于是
+    一份只上了 8 周的课表也会被当成 16 周学期；反过来，用户自己设的
+    20 周学期会被导入结果**缩小**成 16 周，第 17~20 周的课凭空消失
+    （F1-imp）。现在只信课表里写出来的周次；真的一点周次信息都没有时
+    才退回中性的 16 周。
+    """
     best = 0
     for course in courses:
-        values = list(course.week_list or [])
-        if course.mode == "all" and not values:
-            values = [16]
+        values = [int(v) for v in (course.week_list or [])]
         if values:
             best = max(best, max(values))
     if best <= 0:
         return 16
-    return max(16, min(30, best))
+    return max(1, min(30, best))

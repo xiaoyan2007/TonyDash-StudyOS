@@ -101,7 +101,7 @@ def parse_file(path: str | os.PathLike[str], *, total: int = 0,
         from . import pdf_parser
 
         try:
-            return pdf_parser.parse_pdf(target, progress=progress)
+            return pdf_parser.parse_pdf(target, total=total, progress=progress)
         except Exception as exc:  # noqa: BLE001 - PDF 失败要能降级到 OCR
             result = ImportResult(source="pdf")
             result.warnings.append(f"PDF 解析失败：{type(exc).__name__}: {exc}")
@@ -109,24 +109,24 @@ def parse_file(path: str | os.PathLike[str], *, total: int = 0,
             _mark(progress, f"PDF 解析失败 {target.name}")
             return result
     if suffix in (".xlsx", ".xlsm") or suffix in (".csv", ".tsv"):
-        result = tabular.parse_file(target)
+        result = tabular.parse_file(target, total=total)
         _mark(progress, f"解析表格 {target.name}")
         return result
     if suffix in IMAGE_SUFFIXES:
         return parse_image(target, total=total, progress=progress)
     if suffix in (".txt", ".text", ".md"):
         text = _read_text(target)
-        result = text_parser.parse_text(text, source="paste")
+        result = text_parser.parse_text(text, source="paste", total=total)
         result.meta["file"] = str(target)
         _mark(progress, f"解析文本 {target.name}")
         return result
     # 不认识的扩展名：先按表格试，失败再按文本试
     try:
-        result = tabular.parse_file(target)
+        result = tabular.parse_file(target, total=total)
         _mark(progress, f"解析表格 {target.name}")
         return result
     except Exception:  # noqa: BLE001
-        result = text_parser.parse_text(_read_text(target), source="paste")
+        result = text_parser.parse_text(_read_text(target), source="paste", total=total)
         result.meta["file"] = str(target)
         _mark(progress, f"解析文本 {target.name}")
         return result
@@ -134,7 +134,7 @@ def parse_file(path: str | os.PathLike[str], *, total: int = 0,
 
 def parse_clipboard(text: str, *, total: int = 0) -> ImportResult:
     """解析剪贴板文本。截图 OCR 是猜像素，粘贴文本才是最准的路径。"""
-    result = text_parser.parse_text(text, source="paste")
+    result = text_parser.parse_text(text, source="paste", total=total)
     if total > 0:
         result.total_weeks = total
         result.finalize()
@@ -165,7 +165,8 @@ def parse_image(path: str | os.PathLike[str], *, total: int = 0,
     except Exception:  # noqa: BLE001 - OCR 引擎不可用时交给网格流程抛出可读错误
         return ocr_mod.parse_image(target, total=total, debug_dir=debug_dir, progress=progress)
     if _looks_list_view(blocks):
-        return list_parser.parse_blocks(blocks, source="photo", width=width, progress=progress)
+        return list_parser.parse_blocks(blocks, source="photo", width=width,
+                                        progress=progress, total=total)
     return ocr_mod.parse_image(target, total=total, debug_dir=debug_dir, progress=progress)
 
 
@@ -268,13 +269,26 @@ def build_courses(result: ImportResult, *, course_cls: Callable[..., Any] | None
 
 
 def build_periods(result: ImportResult, *, period_cls: Callable[..., Any] | None = None) -> list[Any]:
-    """把解析出的作息时间（第 n 节 08:00-08:45）变成 ``core.Period`` 列表。"""
+    """把解析出的作息时间（第 n 节 08:00-08:45）变成 ``core.Period`` 列表。
+
+    **必须带上节次序号** ``period``：主程序的 :meth:`core.Course.time_text`
+    是按「第几节」去 ``periods`` 里取时间的（``periods[start-1]``），
+    导入的作息若被追加到表尾，节次与时间就会整体错位——课程显示成
+    08:05 而不是源表里的 19:00（F4-imp）。
+    """
     out: list[Any] = []
     for item in result.periods:
         start, end = item.get("start", ""), item.get("end", "")
         if not start or not end:
             continue
-        out.append(period_cls(start, end) if period_cls is not None else {"start": start, "end": end})
+        if period_cls is not None:
+            out.append(period_cls(start, end))
+        else:
+            out.append({
+                "start": start,
+                "end": end,
+                "period": int(item.get("period") or 0),
+            })
     return out
 
 

@@ -24,7 +24,7 @@ from ..wordbook import api as wapi
 from ..wordbook import translate as T
 from .entry_view import EntryView
 from .kit import Kit
-from .media import AudioPlayback, LookupWorker, SaveWorker, TranslateWorker
+from .media import AudioPlayback, LookupWorker, SaveWorker, TranslateWorker, stop_worker
 
 __all__ = ["WordPage"]
 
@@ -375,7 +375,7 @@ class WordPage(QWidget):
         lang = self._language
         self._set_status(f"正在查询「{query}」…（{T.lang_label(lang)}）")
         self._show_progress(0, "准备中…")
-        worker = LookupWorker(self.service, query, lang=lang, parent=self)
+        worker = LookupWorker(self.service, query, lang=lang)
         worker.progress.connect(self._show_progress)
         worker.done.connect(self._on_result)
         worker.finished.connect(lambda w=worker: self._busy(False))
@@ -410,7 +410,7 @@ class WordPage(QWidget):
             return
         self._set_status("正在收藏（顺带把发音存到本地）…")
         self._show_progress(0, "准备中…")
-        worker = SaveWorker(self.service, entry, want_audio=True, parent=self)
+        worker = SaveWorker(self.service, entry, want_audio=True)
         worker.progress.connect(self._show_progress)
         worker.done.connect(self._on_saved)
         self._save_worker = worker
@@ -467,7 +467,7 @@ class WordPage(QWidget):
             f"正在翻译…（{T.lang_label(source)} → {T.lang_label(target)}）")
         self._show_trans_progress(0, "准备中…")
         worker = TranslateWorker(self.service.client, text, source=source,
-                                 target=target, parent=self)
+                                 target=target)
         worker.progress.connect(self._show_trans_progress)
         worker.done.connect(self._on_translated)
         worker.finished.connect(self._trans_done_ui)
@@ -530,3 +530,22 @@ class WordPage(QWidget):
             )
         self.empty.setVisible(False)
         self.view.set_entry(entry, saved=self.service.is_saved(entry.norm))
+
+    # ------------------------------------------------------------------ 清理
+    def stop(self) -> None:
+        """停掉本页三个后台线程（查词 / 收藏 / 翻译）与发音下载。
+
+        切主题时页面会被销毁、关窗时进程要退出，这三个线程如果还在跑，
+        线程对象被连带析构就会让 Qt 直接 abort。
+        """
+        for attr in ("_worker", "_save_worker", "_trans_worker"):
+            worker = getattr(self, attr, None)
+            if worker is not None:
+                stop_worker(worker)
+                setattr(self, attr, None)
+        audio = getattr(self, "audio", None)
+        if audio is not None:
+            try:
+                audio.stop()
+            except Exception:  # noqa: BLE001 - 停止失败不该影响其他清理
+                pass

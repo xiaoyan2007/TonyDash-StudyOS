@@ -17,7 +17,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Sequence
 
-from .models import DraftCourse, ImportResult
+from .models import DraftCourse, ImportResult, apply_total
 from .progress import as_progress
 
 #: 星期竖排字的候选
@@ -262,7 +262,8 @@ def _scan_weekday_column(items: Sequence[_Item], x_limit: float) -> dict[float, 
 
 
 def parse_blocks(blocks: Sequence[dict[str, Any]], *, source: str = "photo",
-                 width: float = 0.0, progress: Any = None) -> ImportResult:
+                 width: float = 0.0, progress: Any = None,
+                 total: int = 0) -> ImportResult:
     """解析「列表视图」OCR 结果。
 
     ``blocks`` 是 ``[{"text": …, "x": …, "y": …}, …]``（通常来自
@@ -417,11 +418,13 @@ def parse_blocks(blocks: Sequence[dict[str, Any]], *, source: str = "photo",
     result.meta["weekdays"] = sorted(set(found_weekdays))
     if progress is not None:
         progress.set(1.0, text="列表视图识别完成")
+    apply_total(result, total)
     result.finalize()
     return result
 
 
-def parse_image_list(path: str, *, source: str = "photo", progress: Any = None) -> ImportResult:
+def parse_image_list(path: str, *, source: str = "photo", progress: Any = None,
+                     total: int = 0) -> ImportResult:
     """对一张列表视图截图做 OCR 并解析。
 
     ``progress`` 接收 :class:`labkit.ttimport.progress.Progress`；
@@ -442,7 +445,8 @@ def parse_image_list(path: str, *, source: str = "photo", progress: Any = None) 
     if progress is not None:
         progress.advance(0.5, text="OCR 完成，开始解析")
     info = {"width": int(image.shape[1]), "height": int(image.shape[0])}
-    return parse_blocks(blocks, source=source, width=float(info["width"]), progress=progress)
+    return parse_blocks(blocks, source=source, width=float(info["width"]),
+                        progress=progress, total=total)
 
 
 __all__ = ["parse_blocks", "parse_image_list"]

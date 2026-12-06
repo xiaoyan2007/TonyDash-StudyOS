@@ -71,38 +71,114 @@ def to_courses(items, total_weeks: int = 0) -> list[core.Course]:
     return courses
 
 
+def _week_signature(course: core.Course, total: int) -> frozenset[int]:
+    """课程「上周哪些周」的指纹。
+
+    用来判断两条记录是不是**同一门课**：同名同节次但周次不同的两条
+    （比如「高数 1-8周」与「高数 9-16周」）是**两门不同的课**，旧实现
+    只按 (名, 星期, 节次) 去重，第二条会被直接丢掉（F3-imp）。
+    """
+    try:
+        return frozenset(core.expand_weeks(course.weeks, total))
+    except Exception:  # noqa: BLE001 - 周次文本坏掉时不该让整次导入失败
+        return frozenset()
+
+
 def apply_import(data: core.AppData, payload: dict) -> int:
     """把一份 ``applied`` 载荷写进 ``data``，返回**新增**的课程数。
 
-    已存在的「同一天 + 同一节次 + 同名」课程不会被重复添加（识别结果里
-    同一门课可能因为换了张截图而再出现一次）；作息表按 ``(start, end)`` 去重。
+    规则：
+
+    * 「同一天 + 同一节次 + 同名 + **同一组周次**」视为同一门课，不重复添加；
+      若已存在，则用新记录里**非空**的教师/地点补上旧的空缺；
+    * 作息表按 ``(start, end)`` 去重，并且**按节次序号插入**到正确位置
+      —— 主程序是按「第几节」索引作息的（F4-imp），追加到末尾会让
+      课程显示成完全错误的时间；
+    * 学期总周数**只增不减**：导入结果不得把用户已经设好的 20 周学期
+      缩成 16 周，那会让第 17~20 周的课凭空消失（F1-imp）。
     """
     total = int(payload.get("total_weeks") or 0)
-    existing = {(c.name.strip(), int(c.day), int(c.start), int(c.end)) for c in data.courses}
+
+    # 学期总周数：取「用户设置」与「识别结果」里更大的那个，
+    # 绝不用更小的值覆盖用户的设置。
+    semester = int(data.settings.total_weeks or 0)
+    if total > semester:
+        data.settings.total_weeks = total
+        semester = total
+    elif total and total < semester:
+        # 识别结果比用户设置短：保留用户的学期长度，否则后半学期的课会消失
+        total = semester
+
+    existing: dict[tuple, core.Course] = {}
+    for course in data.courses:
+        key = (course.name.strip(), int(course.day), int(course.start),
+               int(course.end), _week_signature(course, semester))
+        existing.setdefault(key, course)
+
     added = 0
     for course in to_courses(payload.get("courses"), total):
-        key = (course.name, course.day, course.start, course.end)
-        if key in existing:
+        key = (course.name.strip(), int(course.day), int(course.start),
+               int(course.end), _week_signature(course, semester))
+        kept = existing.get(key)
+        if kept is not None:
+            # 同一门课：教师/地点补全（空的那一边用另一边填上）
+            if not kept.teacher and course.teacher:
+                kept.teacher = course.teacher
+            if not kept.location and course.location:
+                kept.location = course.location
             continue
         data.courses.append(course)
-        existing.add(key)
+        existing[key] = course
         added += 1
 
-    known = {(p.start, p.end) for p in data.periods}
-    for item in payload.get("periods") or []:
+    _apply_periods(data, payload.get("periods") or [])
+    return added
+
+
+def _apply_periods(data: core.AppData, items: list) -> None:
+    """把导入的作息并进 ``data.periods``。
+
+    **按节次序号落位**，而不是追加到末尾：主程序的
+    :meth:`core.Course.time_text` 是按 ``periods[start-1]`` 取时间的，
+    源表第 13 节的 19:00 若被追加到表尾，课程就会显示成 08:05（F4-imp）。
+
+    规则：
+
+    * 带节次序号 ``period`` 的条目 → 放到对应槽位（序号 1 = 第 1 节），
+      槽位原本有值就以导入的为准（导入表才是这次课表的权威作息）；
+    * 不带序号的条目 → 只能在末尾追加，并按 ``(start, end)`` 去重。
+    """
+    indexed: dict[int, core.Period] = {}
+    tail: list[core.Period] = []
+    for item in items:
         if not isinstance(item, dict):
             continue
         start = core.norm_hhmm(str(item.get("start") or ""), fallback="")
         end = core.norm_hhmm(str(item.get("end") or ""), fallback="")
-        if not start or not end or (start, end) in known:
+        if not start or not end:
             continue
-        data.periods.append(core.Period(start, end))
-        known.add((start, end))
+        try:
+            index = int(item.get("period") or 0)
+        except (TypeError, ValueError):
+            index = 0
+        if index >= 1:
+            indexed[index] = core.Period(start, end)
+        else:
+            tail.append(core.Period(start, end))
 
-    if total and total != data.settings.total_weeks:
-        # 识别出来的学期总周数比设置的更准确时，用识别结果（用户仍可在设置里改）
-        data.settings.total_weeks = total
-    return added
+    for index in sorted(indexed):
+        period = indexed[index]
+        while len(data.periods) < index:
+            # 中间缺的槽位用默认作息补上，避免节次整体前移
+            data.periods.append(core.Period("08:00", "08:45"))
+        data.periods[index - 1] = period
+
+    known = {(p.start, p.end) for p in data.periods}
+    for period in tail:
+        if (period.start, period.end) in known:
+            continue
+        data.periods.append(period)
+        known.add((period.start, period.end))
 
 
 class CourseImportDialog(GlassDialog):

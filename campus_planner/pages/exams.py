@@ -182,6 +182,7 @@ class ExamPage(QWidget):
         self.sort = "time"
         self._next: core.Exam | None = None
         self._last_status = ""
+        self._updating = False
         self._build()
         self._timer = QTimer(self)
         self._timer.setInterval(1000)
@@ -404,19 +405,47 @@ class ExamPage(QWidget):
         self.stat_progress.set_value(str(avg), theme.C_BLUE if avg else theme.C_TEXT)
 
     def _tick(self):
+        """每秒刷新倒计时；状态翻转时重算下一场考试并重渲染。
+
+        旧实现只在状态变化时 ``refresh_requested.emit()``，既不重算
+        ``_next`` 也不重渲染列表：一场考试结束后，hero 还盯着那场已经
+        结束的考试，倒计时卡住不动，列表里的状态标签也是旧的（F10/F11-ui）。
+        """
+        if self._updating:
+            # _update_hero() 末尾会再调一次 _tick()，这里防止递归
+            return
+        if not self.data:
+            return
+        now = datetime.now()
+        upcoming = core.upcoming_exams(self.data.exams, now)
+        new_next = upcoming[0] if upcoming else None
+        new_status = core.exam_status(new_next, now) if new_next else ""
+        if new_next is not self._next or new_status != self._last_status:
+            self._next = new_next
+            self._last_status = new_status
+            self._updating = True
+            try:
+                self._update_hero()
+                self._update_stats()
+                self._render_list()
+            finally:
+                self._updating = False
+            self.refresh_requested.emit()
+            # 重建之后把倒计时数字补上（_update_hero 里的 _tick 被 _updating 挡了）
+            self._paint_countdown(now)
+            return
+        self._paint_countdown(now)
+
+    def _paint_countdown(self, now: datetime) -> None:
+        """只更新 hero 上的倒计时数字，不碰状态判定。"""
         exam = self._next
         if not exam:
             return
-        now = datetime.now()
         start = exam.start_dt()
         end = exam.end_dt()
         if not start or not end:
             return
-        status = core.exam_status(exam, now)
-        if status != self._last_status:
-            self._last_status = status
-            self.refresh_requested.emit()
-            return
+        status = self._last_status
         if status == "live":
             self.cd_days.setText("0")
             self.cd_caption.setText("考试进行中")

@@ -128,7 +128,10 @@ class MainWindow(QWidget):
         # 旧版本的示例数据不再保留：升级后第一次启动回到空白状态
         if getattr(self.data, "sample", False):
             self.data = core.blank_data()
-            core.save_data(self.data)
+            try:
+                core.save_data(self.data)
+            except Exception:  # noqa: BLE001 - 清空示例失败不该挡住启动
+                pass
         self.week = core.current_week(self.data.settings.term_start,
                                       self.data.settings.total_weeks)
         self._backdrop: QPixmap | None = None
@@ -151,6 +154,9 @@ class MainWindow(QWidget):
         self._save_timer.setSingleShot(True)
         self._save_timer.setInterval(400)
         self._save_timer.timeout.connect(self._save_now)
+        # 保存失败状态：状态栏必须如实显示，不能一边写盘失败一边说「已保存」
+        self._save_failed = False
+        self._save_error = ""
 
         self._backdrop_timer = QTimer(self)
         self._backdrop_timer.setSingleShot(True)
@@ -291,6 +297,7 @@ class MainWindow(QWidget):
     def _bind_page_signals(self, index: int, page) -> None:
         if index == 0:
             page.navigate.connect(self.go)
+            page.changed.connect(self._on_home_changed)
         elif index == 1:
             page.week_changed.connect(self._on_week)
             page.new_course.connect(self.new_course)
@@ -437,8 +444,7 @@ class MainWindow(QWidget):
         self._backdrop_timer.start()
         if self._coach is not None and self._coach.isVisible():
             self._coach.setGeometry(self.rect())
-        if self._toast._toast is not None:
-            self._toast._toast.hide_animated()
+        self._toast.hide_current()
         if getattr(self, "_ocr_hud", None) is not None:
             self._ocr_hud.resize_reposition()
 
@@ -554,6 +560,9 @@ class MainWindow(QWidget):
         self._render_status()
 
     def _render_status(self):
+        if getattr(self, "_save_failed", False):
+            self.status_label.setText("● 保存失败，数据还没写盘")
+            return
         pending = self._save_timer.isActive()
         if pending:
             self.status_label.setText("● 正在保存…")
@@ -698,12 +707,25 @@ class MainWindow(QWidget):
         if refresh:
             self._refresh_pages()
 
-    def _save_now(self):
+    def _save_now(self) -> bool:
+        """把数据写盘。返回 True 表示保存成功。
+
+        旧实现只 catch OSError，其它异常（磁盘满、权限、序列化失败）会直接
+        从 Qt 的定时器回调里抛出去，而且状态栏照样显示「数据已保存在本机」
+        ——用户以为存上了，其实数据还在内存里（F2/F3-ui）。
+        """
         try:
             core.save_data(self.data)
-        except OSError as exc:
+        except Exception as exc:  # noqa: BLE001 - 保存失败要兜住并提示
+            self._save_failed = True
+            self._save_error = str(exc)
             self.toast(f"保存失败：{exc}", "err")
+            self._render_status()
+            return False
+        self._save_failed = False
+        self._save_error = ""
         self._render_status()
+        return True
 
     def _refresh_pages(self):
         self.week = core.clamp(self.week, 1, self.data.settings.total_weeks)
@@ -906,6 +928,11 @@ class MainWindow(QWidget):
         self.go(1, animate=True)
 
     # ------------------------------------------------------------ 单词本
+    def _on_home_changed(self):
+        # 主页勾掉清单 / 关闭提示这类改动也要落盘（refresh=False 免得
+        # 重建整页把用户正在看的内容刷掉）。
+        self.commit(refresh=False)
+
     def _on_wordbook_changed(self):
         # 单词本数据不进 data.json，只需保存它自己那份；refresh=False 避免
         # 重建课程表 / 待办页抢焦点。
@@ -1125,8 +1152,25 @@ class MainWindow(QWidget):
         if self._ocr_hud is not None:
             self._ocr_hud.shutdown()
         wordbook.close_service()
+        # 关窗时的最后一次保存：失败必须让用户看见，否则他以为存上了，
+        # 结果重启后数据全没了（F3-ui）。
         try:
             core.save_data(self.data)
-        except OSError:
-            pass
+        except Exception as exc:  # noqa: BLE001 - 关窗时不能再抛错，但要说清楚
+            ok = False
+            try:
+                ok = widgets.ask_confirm(
+                    self,
+                    "保存失败",
+                    f"课程数据没能写盘：\n{exc}\n\n"
+                    "继续关闭的话，这些改动会丢失。\n"
+                    "建议先取消关闭，用「导出备份」把数据另存一份。",
+                    "仍然关闭",
+                    False,
+                )
+            except Exception:  # noqa: BLE001 - 连弹窗都失败就只能关掉
+                ok = True
+            if not ok:
+                event.ignore()
+                return
         super().closeEvent(event)

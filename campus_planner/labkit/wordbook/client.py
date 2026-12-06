@@ -17,12 +17,14 @@ VPN/代理场景不需要额外配置。
 from __future__ import annotations
 
 import gzip
+import http.client
 import json
 import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from typing import Any, Callable
 
 from . import parser as P
@@ -94,7 +96,9 @@ class YoudaoClient:
             if (resp.headers.get("Content-Encoding") or "").lower() == "gzip":
                 try:
                     body = gzip.decompress(body)
-                except OSError:
+                except (OSError, EOFError, zlib.error):
+                    # 数据被截断时 ``gzip.decompress`` 抛的是 ``EOFError``
+                    # （不是 ``OSError``），不接住就变成未捕获异常。
                     pass
             return body, int(getattr(resp, "status", 200) or 200)
 
@@ -132,6 +136,15 @@ class YoudaoClient:
                     break
             except (urllib.error.URLError, TimeoutError, OSError) as exc:
                 last = YoudaoError(f"{what} 连接失败：{exc}")
+            except (UnicodeEncodeError, UnicodeDecodeError, ValueError) as exc:
+                # URL 里有无法编码的字符（中文词没做百分号编码）等情况：
+                # 这些是 ``ValueError`` 而不是 ``OSError``，不接住就会直接冲到界面。
+                last = YoudaoError(f"{what} 请求地址不合法：{exc}")
+            except http.client.IncompleteRead as exc:
+                # 响应体没读完（网络抖动 / 连接被掐断）：
+                # ``IncompleteRead`` 继承 ``HTTPException``，既不是 ``OSError``
+                # 也不是 ``HTTPError``，不接住就是未捕获异常。
+                last = YoudaoError(f"{what} 响应不完整：{exc}")
             if attempt < self.retries:
                 time.sleep(BACKOFF[min(attempt, len(BACKOFF) - 1)])
         with self._lock:

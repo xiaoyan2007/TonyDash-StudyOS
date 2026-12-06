@@ -14,6 +14,40 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QThread, QUrl, Signal
 
+#: 正在运行的后台线程登记表。
+#:
+#: QThread 子类如果挂在 QWidget 下面，页面一被 ``deleteLater()`` 销毁，
+#: 线程对象会跟着被析构 —— 若此时线程还在跑，Qt 会直接 abort：
+#: ``QThread: Destroyed while thread '' is still running``。
+#: 这里的线程**一律不设父对象**，改由本登记表在运行期间持有引用，
+#: 跑完才释放，页面销毁就不会再连带杀死线程。
+_LIVE_WORKERS: set[QThread] = set()
+
+
+def stop_worker(worker, timeout_ms: int = 1500) -> bool:
+    """安全地停掉一个后台线程；返回是否确实停干净了。
+
+    顺序：请求中断 → 等一会儿 → 强制 terminate → 再等。
+    ``quit()`` 对已进入 ``run()`` 的 QThread **无效**（事件循环根本没跑），
+    所以必须走 ``requestInterruption()`` / ``terminate()`` 这条路。
+    """
+    if worker is None:
+        return True
+    try:
+        if not worker.isRunning():
+            return True
+        try:
+            worker.requestInterruption()
+        except Exception:  # noqa: BLE001 - 老接口没有就跳过
+            pass
+        if worker.wait(int(timeout_ms)):
+            return True
+        worker.terminate()
+        worker.wait(1000)
+        return not worker.isRunning()
+    except (RuntimeError, AttributeError):  # noqa: BLE001 - C++ 对象已被析构
+        return True
+
 
 def media_available() -> tuple[bool, str]:
     """``(能否播放, 说明)``。"""
@@ -84,7 +118,32 @@ class AudioPlayer(QObject):
             self._player.stop()
 
 
-class LookupWorker(QThread):
+class _ManagedWorker(QThread):
+    """后台线程基类：**不设父对象**，由模块级登记表在运行期间保活。
+
+    之前的写法把 QThread 挂在页面 widget 下面，页面被 ``deleteLater()``
+    时线程对象随之析构，线程还在跑就 abort。这里统一改成「无父对象 +
+    运行期保活」，页面销毁再也不会连带杀死线程。
+    """
+
+    def __init__(self, parent=None):  # noqa: ARG002 - 兼容旧调用签名
+        super().__init__(None)
+        _LIVE_WORKERS.add(self)
+        self.finished.connect(self._forget)
+
+    def _forget(self) -> None:
+        _LIVE_WORKERS.discard(self)
+
+    @property
+    def cancelled(self) -> bool:
+        """是否已被请求停止（长循环里应主动检查并尽快收尾）。"""
+        try:
+            return bool(self.isInterruptionRequested())
+        except RuntimeError:  # noqa: BLE001 - C++ 对象已析构
+            return True
+
+
+class LookupWorker(_ManagedWorker):
     """后台查词：``done`` 一定带一个 ``LookupResult``（异常也包成结果，界面不用 try）。
 
     ``progress(int 百分比, str 说明)`` 从后台线程发出，主线程排队接收后刷新进度条，
@@ -116,7 +175,7 @@ class LookupWorker(QThread):
         self.done.emit(result)
 
 
-class TranslateWorker(QThread):
+class TranslateWorker(_ManagedWorker):
     """后台翻译：``done`` 带一个 ``dict``（见 ``wordbook.translate.translate``）。"""
 
     done = Signal(object)
@@ -146,7 +205,7 @@ class TranslateWorker(QThread):
         self.done.emit(result)
 
 
-class AudioFetchWorker(QThread):
+class AudioFetchWorker(_ManagedWorker):
     """后台把某个口音的发音落到本地，然后回报绝对路径（拿不到就回报空串）。"""
 
     done = Signal(str, str)  # (accent, 本地绝对路径 或 "")
@@ -178,7 +237,7 @@ class AudioFetchWorker(QThread):
             self.done.emit(self.accent, "")
 
 
-class SaveWorker(QThread):
+class SaveWorker(_ManagedWorker):
     """后台收藏（顺带下载发音）。"""
 
     done = Signal(bool, str)
@@ -237,7 +296,7 @@ class AudioPlayback(QObject):
         if not entry.voice_token(accent):
             self.failed.emit("这个词条没有该口音的发音")
             return
-        worker = AudioFetchWorker(self.service, entry, accent, self)
+        worker = AudioFetchWorker(self.service, entry, accent)
         worker.done.connect(self._on_fetched)
         worker.finished.connect(lambda w=worker: self._forget(w))
         self._workers.append(worker)
@@ -265,7 +324,16 @@ class AudioPlayback(QObject):
             self.failed.emit("这句例句没有可播放的音频")
 
     def stop(self) -> None:
+        """停止播放，并**停掉正在下载发音的后台线程**。
+
+        之前这里只 ``player.stop()``，下载线程继续跑；页面销毁时线程被连带
+        析构 → ``QThread: Destroyed while thread is still running`` → abort。
+        """
         self.player.stop()
+        for worker in list(self._workers):
+            stop_worker(worker)
+            if worker in self._workers:
+                self._workers.remove(worker)
 
 
 __all__ = [
@@ -276,4 +344,5 @@ __all__ = [
     "SaveWorker",
     "TranslateWorker",
     "media_available",
+    "stop_worker",
 ]

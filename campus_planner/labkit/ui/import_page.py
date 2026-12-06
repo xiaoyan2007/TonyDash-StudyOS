@@ -88,9 +88,13 @@ class _ImportWorker(QObject):
     failed = Signal(str)
     finished = Signal()                  # run() 结束（供线程退出 / 释放 worker）
 
-    def __init__(self, targets):
+    def __init__(self, targets, total: int = 0):
         super().__init__()
         self._targets = list(targets)
+        #: 用户设定的学期总周数（0 = 未知）。必须透传给解析器，
+        #: 否则「1-16周」会被按 16 周学期解释，再把用户的 20 周学期
+        #: 悄悄缩成 16 周，第 17~20 周的课凭空消失（F1-imp）。
+        self._total = int(total or 0)
 
     def run(self) -> None:
         def on_progress(state) -> None:
@@ -105,7 +109,8 @@ class _ImportWorker(QObject):
                 results = [self._recognize_all(images, on_progress)]
                 rest = [item for item in self._targets if Path(item) not in images]
                 if rest:
-                    results.append(api.parse_many(rest, progress=on_progress))
+                    results.append(api.parse_many(rest, progress=on_progress,
+                                                  total=self._total))
                 if len(results) == 1:
                     # 单来源：保留它自己的 source（ocr / excel / csv…）
                     result = results[0]
@@ -113,9 +118,11 @@ class _ImportWorker(QObject):
                     from ..ttimport.merge import merge_results  # noqa: PLC0415
                     result = merge_results(results, source="merged")
             elif len(self._targets) > 1:
-                result = api.parse_many(self._targets, progress=on_progress)
+                result = api.parse_many(self._targets, progress=on_progress,
+                                        total=self._total)
             else:
-                result = api.parse_file(self._targets[0], progress=on_progress)
+                result = api.parse_file(self._targets[0], progress=on_progress,
+                                        total=self._total)
         except Exception as exc:  # noqa: BLE001 - 失败也要回到主线程提示
             self.failed.emit(f"{type(exc).__name__}: {exc}")
             self.finished.emit()
@@ -175,6 +182,9 @@ class ImportPage(QWidget):
         self.result = None
         self._loading = False
         self._busy_flag = False
+        #: 用户是否**手动**改过「学期总周数」。手动改过的值是用户的决定，
+        #: 识别结果不能把它盖回去（F1-imp）。
+        self._total_user_set = False
         self._thread: QThread | None = None
         self.setAcceptDrops(True)
         self._build()
@@ -397,7 +407,7 @@ class ImportPage(QWidget):
         self._update_buttons()
 
         thread = QThread(self)
-        worker = _ImportWorker(targets)
+        worker = _ImportWorker(targets, total=int(self.total_spin.value()))
         worker.moveToThread(thread)
         worker.progress.connect(self._on_progress)
         worker.done.connect(self._on_worker_done)
@@ -456,7 +466,7 @@ class ImportPage(QWidget):
         if not text.strip():
             self._warn("剪贴板是空的", "先在教务系统里复制「全部课程清单」，再点这个按钮。")
             return
-        self._set_result(api.parse_clipboard(text))
+        self._set_result(api.parse_clipboard(text, total=int(self.total_spin.value())))
 
     def load_samples(self) -> None:
         folder = paths.SAMPLE_DIR
@@ -491,10 +501,15 @@ class ImportPage(QWidget):
 
     def _set_result(self, result) -> None:
         self.result = result
-        if result.total_weeks:
+        if result.total_weeks and not self._total_user_set:
+            # 用户没手动改过 → 用识别结果；手动改过就保留用户的值（F1-imp）
             self._loading = True
             self.total_spin.setValue(int(result.total_weeks))
             self._loading = False
+        elif result.total_weeks:
+            # 用户设的值优先：把它写回结果里，保证预览与最终导入一致
+            result.total_weeks = int(self.total_spin.value())
+            result.finalize()
         self.refresh()
         if self.toast is not None:
             self.toast.show_message(api.summarize(result), "ok" if result.courses else "warn")
@@ -578,7 +593,11 @@ class ImportPage(QWidget):
         self.refresh()
 
     def _on_total_changed(self, value: int) -> None:
-        if self._loading or self._busy_flag or self.result is None:
+        if self._loading:
+            return
+        # 用户主动改过 → 这是他的决定，识别结果不许盖回去（F1-imp）
+        self._total_user_set = True
+        if self._busy_flag or self.result is None:
             return
         self.result.total_weeks = int(value)
         self.result.finalize()

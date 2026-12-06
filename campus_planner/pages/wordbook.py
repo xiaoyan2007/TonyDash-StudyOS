@@ -21,6 +21,7 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from .. import core
 from ..labkit.ui import Kit, WordPage, WordbookPage
+from ..labkit.ui.media import stop_worker
 from ..labkit.wordbook import api as wapi
 
 __all__ = ["WordPageHost", "WordbookPageHost", "service", "close_service"]
@@ -120,13 +121,14 @@ class _WordbookShell(QWidget):
     def _stop_page(page) -> None:
         if page is None:
             return
-        for attr in ("_worker", "_save_worker"):
+        # 查词 / 收藏 / 翻译三个线程都要停（之前漏了 _trans_worker）。
+        for attr in ("_worker", "_save_worker", "_trans_worker"):
             worker = getattr(page, attr, None)
-            if worker is not None and worker.isRunning():
+            if worker is not None:
+                stop_worker(worker)
                 try:
-                    worker.quit()
-                    worker.wait(1000)
-                except Exception:  # noqa: BLE001 - 关窗时不要再抛错
+                    setattr(page, attr, None)
+                except Exception:  # noqa: BLE001 - 置空失败不影响后续清理
                     pass
         audio = getattr(page, "audio", None)
         if audio is not None:

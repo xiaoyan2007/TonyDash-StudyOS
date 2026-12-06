@@ -187,6 +187,26 @@ def extract_weeks_text(text: str) -> str:
     return ""
 
 
+def clean_weeks_text(text: str) -> str:
+    """把周次片段清洗成统一写法：``1-8,10-16``。
+
+    「1、3、5周」「1.3.5周」里的顿号 / 点是**分隔符**，不是噪声。
+    旧实现按「只保留数字和连字符」清洗，把 ``1、3、5`` 压成了 ``135`` ——
+    于是第 135 周越界，整门课被判成「没有周次信息」而静默变成每周都上。
+    """
+    value = clean(text)
+    if not value:
+        return ""
+    # 区间里的连接符统一成 "-"（含全角波浪号 / 至 / 到）
+    value = re.sub(r"\s*[-—–~～至到]\s*", "-", value)
+    # 其余分隔符统一成 ","
+    value = re.sub(r"[,，、.。·•;；/]+", ",", value)
+    # 只剩数字、连字符与分隔符
+    value = re.sub(r"[^\d,\-]", "", value)
+    parts = [part for part in value.split(",") if part]
+    return ",".join(parts)
+
+
 def extract_parity(text: str) -> str:
     """识别单/双周信息，返回 ``"odd"`` / ``"even"`` / ``""``。
 
@@ -238,5 +258,5 @@ __all__ = [
     "clean", "is_noise", "is_weekday_header", "is_period_header",
     "looks_like_place", "looks_like_teacher", "to_minutes",
     "extract_weekday", "extract_periods", "extract_weeks_text", "extract_parity",
-    "strip_fields",
+    "clean_weeks_text", "strip_fields",
 ]

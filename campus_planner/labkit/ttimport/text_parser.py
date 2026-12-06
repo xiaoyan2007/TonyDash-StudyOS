@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 
 from . import cell_parser, fields, weeks as weeks_mod
-from .models import DraftCourse, ImportResult
+from .models import DraftCourse, ImportResult, apply_total
 
 #: 一条「课程记录」的开头：6 位以上课程号，或明确带星期+节次
 _RE_HEAD_CODE = re.compile(r"^\s*(\d{6,})[\t ]")
@@ -60,19 +60,41 @@ def segment_records(lines: list[str]) -> list[str]:
     return ["\n".join(b) for b in blocks]
 
 
-def _is_matrix(lines: list[str]) -> tuple[int, list[int]] | None:
-    """判断是否是「表头为星期」的表格；返回 ``(表头行号, 各列对应的星期)``。"""
+def _is_matrix(lines: list[str]) -> tuple[int, list[tuple[int, int]]] | None:
+    """判断是否是「表头为星期」的表格；返回 ``(表头行号, [(列号, 星期), …])``。
+
+    **必须带列号**：表头第一列往往是「节次」这种非星期列，若只按
+    ``enumerate(days)`` 取第 n 格，整张表会**整体右移一天**（F7-imp）。
+    """
     for index, line in enumerate(lines[:8]):
         cells = _split_cells(line)
         days = [fields.extract_weekday(c) for c in cells]
         hit = sum(1 for d in days if d)
         # 至少两个星期列，且表头里非星期的列不超过两个（通常只有「节次」）
         if hit >= 2 and len(cells) <= hit + 2:
-            return index, [d or 0 for d in days]
+            return index, [(col, day) for col, day in enumerate(days) if day]
     return None
 
 
-def parse_matrix(lines: list[str], header_index: int, days: list[int],
+def _matrix_offset(day_cols: list[tuple[int, int]], cells: list[str]) -> int:
+    """数据行相对表头的列偏移（-1 / 0 / +1）。
+
+    与 :func:`labkit.ttimport.tabular._align_offset` 同理：数据行第 1 格
+    像节次 → 数据行比表头多一列（偏移 +1）；数据行第 1 格直接是课程
+    → 表头若带「节次」列则数据行少一列（偏移 -1）。
+    """
+    if not day_cols:
+        return 0
+    label_like = bool(fields.extract_periods(cells[0])) if cells else False
+    if not label_like and len(cells) == 1:
+        label_like = bool(re.fullmatch(r"\d{1,2}", cells[0].strip()))
+    header_first = day_cols[0][0]
+    if label_like:
+        return 1 if header_first == 0 else 0
+    return 0 if header_first == 0 else -1
+
+
+def parse_matrix(lines: list[str], header_index: int, days: list[tuple[int, int]],
                  *, source: str, total: int = 0) -> ImportResult:
     """解析「星期表头 + 节次行首」的表格文本。"""
     result = ImportResult(source=source)
@@ -89,14 +111,10 @@ def parse_matrix(lines: list[str], header_index: int, days: list[int],
         if periods is None:
             continue
         low, high = periods
-        for offset, day in enumerate(days):
-            if not day:
-                continue
-            position = offset
-            if len(cells) != len(days):
-                # 列数对不上就按「第 n 个非空列」近似对齐
-                position = offset
-            if position >= len(cells):
+        offset = _matrix_offset(days, cells)
+        for col, day in days:
+            position = col + offset
+            if position < 0 or position >= len(cells):
                 continue
             text = cells[position]
             if fields.is_noise(text):
@@ -107,6 +125,7 @@ def parse_matrix(lines: list[str], header_index: int, days: list[int],
             if course is not None:
                 result.courses.append(course)
         result.periods.extend(cell_parser.time_slot_dicts(label, low))
+    apply_total(result, total)
     result.finalize()
     return result
 
@@ -244,10 +263,13 @@ def _parse_generic_line(line: str, *, source: str) -> DraftCourse | None:
     )
 
 
-def parse_text(text: str, *, source: str = "paste", forced: str = "") -> ImportResult:
+def parse_text(text: str, *, source: str = "paste", forced: str = "",
+               total: int = 0) -> ImportResult:
     """解析整段粘贴文本。
 
     ``forced`` 可指定 ``"matrix"`` / ``"urp"`` / ``"generic"`` 跳过自动判断。
+    ``total`` 是用户设定的学期总周数（0 表示未知），用于解释「1-16周」
+    这类文本，避免解析器擅自把学期缩成 16 周（F1-imp）。
     """
     raw_lines = [line for line in str(text or "").splitlines() if line.strip()]
     result = ImportResult(source=source, meta={"lines": len(raw_lines)})
@@ -268,7 +290,8 @@ def parse_text(text: str, *, source: str = "paste", forced: str = "") -> ImportR
         found = _is_matrix(raw_lines)
         if found:
             header_index, days = found
-            result = parse_matrix(raw_lines, header_index, days, source=source)
+            result = parse_matrix(raw_lines, header_index, days, source=source,
+                                   total=total)
             result.meta["mode"] = "matrix"
             return result
         result.warnings.append("看起来是表格，但没找到星期表头，已改用逐行解析。")
@@ -292,6 +315,7 @@ def parse_text(text: str, *, source: str = "paste", forced: str = "") -> ImportR
         result.warnings.append(
             "没解析出课程。可以试试在文本里保留「周X」「第X节」「X周」这些关键字。"
         )
+    apply_total(result, total)
     result.finalize()
     return result
 

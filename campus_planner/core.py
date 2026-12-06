@@ -153,10 +153,41 @@ class WeekSpec:
 
 
 def parse_weeks_text(text: str, total: int) -> list[int]:
-    """解析 '1-8,10-16'、'1、3、5' 这类周次文本。"""
+    """解析 '1-8,10-16'、'1、3、5'、'1-16周'、'第三至八周' 这类周次文本。
+
+    **必须和导入层用同一套解析器**（:mod:`labkit.ttimport.weeks`）。旧实现
+    是一份独立的正则，只能认纯数字和纯 ``a-b``：
+
+    * 「1-8周」带个「周」字 → 解析为空 → 上层把它当成「没有周次信息」，
+      整门课静默变成**每周都上**（BUG#1）；
+    * 「第三至八周」这种中文数字 → 同样解析为空；
+    * 「单周/双周」→ 解析为空。
+
+    现在统一走 ``parse_week_expr``，它认识全角标点、中文数字、单双周，
+    还能把结果恰好等于全体/单数/双数的表达式回落成 ``all``/``odd``/``even``。
+    """
     total = clamp(int(total or 18), 1, 30)
+    raw = str(text or "").strip()
+    if not raw:
+        return []
+    # 延迟导入：labkit.ttimport.weeks 是纯标准库模块，没有 Qt 依赖，
+    # 但放在函数里可以彻底避开 core <-> labkit 的导入顺序问题。
+    try:
+        from .labkit.ttimport import weeks as weeks_mod
+    except Exception:  # noqa: BLE001 - labkit 不可用时退回本地兜底
+        weeks_mod = None
+
+    if weeks_mod is not None:
+        parsed = weeks_mod.parse_week_expr(raw, total=total)
+        if parsed.weeks:
+            return list(parsed.weeks)
+        # 解析不出具体周次但认出了单双周：按整学期补全
+        if parsed.mode in ("odd", "even"):
+            return sorted(weeks_mod.expand(parsed.mode, "", total))
+
+    # 兜底：老逻辑（labkit 不可用或文本怪到它也认不出时）
     found: set[int] = set()
-    for token in re.split(r"[,，、;；\s]+", str(text or "").strip()):
+    for token in re.split(r"[,，、;；\s]+", raw):
         if not token:
             continue
         m = re.fullmatch(r"(\d+)\s*[-~–—]\s*(\d+)", token)
@@ -218,13 +249,18 @@ def weeks_label(spec: WeekSpec | dict | str, total: int) -> str:
 
 
 def date_of_week_day(term_start: date, week: int, day: int) -> date:
-    """term_start 为第 1 周周一；day 取 1..7。"""
-    return term_start + timedelta(days=(int(week) - 1) * 7 + (int(day) - 1))
+    """第 ``week`` 周第 ``day`` 天（1=周一）的日期。
+
+    ``term_start`` 会被归一到**它所在那一周的周一**：学期第一周必须从周一开始，
+    否则整张课表的星期都会错位（BUG#2）。
+    """
+    return monday_of(term_start) + timedelta(days=(int(week) - 1) * 7 + (int(day) - 1))
 
 
 def current_week(term_start: date, total: int, today: date | None = None) -> int:
+    """今天是第几周（1 起，超出学期长度则夹到最后一���）。"""
     d = today or date.today()
-    diff = (d - term_start).days
+    diff = (d - monday_of(term_start)).days
     week = diff // 7 + 1
     return clamp(week, 1, clamp(int(total or 18), 1, 30))
 
@@ -480,7 +516,9 @@ def _settings_from_dict(raw: dict) -> Settings:
     s = Settings()
     s.term_name = str(raw.get("term_name") or "").strip()[:40] or default_term_name()
     try:
-        s.term_start = date.fromisoformat(str(raw.get("term_start") or ""))
+        # 学期第一周必须从周一开始：读到的开学日如果不是周一就归一到那一周的周一，
+        # 否则整张课表的星期会整体错位（BUG#2）。
+        s.term_start = monday_of(date.fromisoformat(str(raw.get("term_start") or "")))
     except (ValueError, TypeError):
         s.term_start = monday_of(date.today())
     try:
@@ -778,7 +816,7 @@ def exam_class_conflicts(exam: Exam, data: AppData) -> list[Course]:
     start, end = exam.start_dt(), exam.end_dt()
     if not start or not end:
         return []
-    week = (d - data.settings.term_start).days // 7 + 1
+    week = (d - monday_of(data.settings.term_start)).days // 7 + 1
     if week < 1 or week > data.settings.total_weeks:
         return []
     day = d.isoweekday()

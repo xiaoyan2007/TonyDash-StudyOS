@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 
 from . import cell_parser, fields
-from .models import DraftCourse, ImportResult
+from .models import DraftCourse, ImportResult, apply_total
 from .progress import as_progress
 
 try:  # numpy 与 Pillow 是图片路径的硬需求，缺失时给可读提示而不是崩
@@ -561,6 +561,7 @@ def parse_image(path: str | os.PathLike[str], *, engine: Callable[[Any], list[st
                 result.courses.append(course)
 
     result.courses = cell_parser.merge_adjacent(result.courses)
+    apply_total(result, total)
     result.finalize()
     if progress is not None:
         progress.set(1.0, text="识别完成")
@@ -596,7 +597,7 @@ def parse_clipboard(text: str, *, total: int = 0) -> ImportResult:
     """截图之外的退路：直接解析粘贴来的课表文本（准确率 100%）。"""
     from . import text_parser
 
-    result = text_parser.parse_text(text, source="paste")
+    result = text_parser.parse_text(text, source="paste", total=total)
     if total:
         result.total_weeks = total
     result.finalize()

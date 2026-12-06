@@ -56,9 +56,14 @@ def _merge_duplicates(result: ImportResult) -> int:
 
     与 :meth:`ImportResult.dedupe` 的区别：dedupe 按 ``key`` 做严格相等，
     这里额外做了「教师/地点互补」和「周次合并」。
+
+    周次必须按**集合**合并，而且要用 :func:`_week_set` 把「每周都上」
+    展开成完整集合：``all`` 模式的 ``week_list`` 是空的，直接并集会把
+    「1-16 周」的课和「1-8 周」的课合并成只剩 1-8 周（F8-imp）。
     """
     by_key: dict[tuple, DraftCourse] = {}
     removed = 0
+    total = result.total_weeks
     for course in result.courses:
         key = (course.name.strip(), int(course.day), int(course.start), int(course.end))
         kept = by_key.get(key)
@@ -66,15 +71,14 @@ def _merge_duplicates(result: ImportResult) -> int:
             by_key[key] = course
             continue
 
-        # 周次并集
-        union = set(kept.week_list) | set(course.week_list)
+        # 周次并集（按集合，不按文本）
+        union = _week_set(kept, total) | _week_set(course, total)
         if union:
             kept.week_list = sorted(union)
-            kept.mode = "custom"
-            kept.weeks_text = weeks_mod.compress_ranges(kept.week_list)
-            mode, text = weeks_mod.infer_mode(kept.week_list, result.total_weeks)
+            mode, text = weeks_mod.infer_mode(kept.week_list, total)
             kept.mode = mode
             kept.weeks_text = text
+            kept.parity = ""
         # 教师/地点：非空者胜出；两边都有且不同则保留更长的那个
         for field in ("teacher", "location"):
             mine = getattr(kept, field, "").strip()

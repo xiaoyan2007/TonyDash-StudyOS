@@ -38,6 +38,9 @@ def _clear(layout):
 
 class HomePage(QWidget):
     navigate = Signal(int)
+    # 清单被勾掉 / 提示被关闭时发出：主页自己改的设置必须让主程序落盘，
+    # 否则关掉软件再打开，勾选又回来了（F1-ui）。
+    changed = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -408,6 +411,8 @@ class HomePage(QWidget):
             self.data.settings.checklist_dismissed = True
             self.checklist_card.hide()
             self._fit_layout()
+            # 交给主程序保存：以前这里只改内存，关窗后清单又冒出来（F1-ui）。
+            self.changed.emit()
 
     def _render_checklist(self):
         _clear(self.checklist_rows)

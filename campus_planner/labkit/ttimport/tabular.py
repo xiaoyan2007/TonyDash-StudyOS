@@ -19,7 +19,7 @@ import re
 from pathlib import Path
 
 from . import cell_parser, fields, text_parser
-from .models import DraftCourse, ImportResult
+from .models import DraftCourse, ImportResult, apply_total
 
 # --------------------------------------------------------------- 列名识别
 COLUMN_ALIASES: dict[str, tuple[str, ...]] = {
@@ -140,17 +140,48 @@ def rows_from_file(path: Path) -> list[list[str]]:
         return _rows_from_excel(path)
 
 
-def _is_grid_shape(rows: list[list[str]]) -> tuple[int, list[int]] | None:
-    """识别「课表格子」形态；返回 ``(表头行号, 每列星期)``。"""
+def _is_grid_shape(rows: list[list[str]]) -> tuple[int, list[tuple[int, int]]] | None:
+    """识别「课表格子」形态；返回 ``(表头行号, [(列号, 星期), …])``。
+
+    **必须带上列号**：表头第一列常常是「节次」这种非星期列，如果只按
+    ``enumerate(days)`` 把第 n 个星期当成第 n 列，整张表就会**整体右移
+    一天**（F7-imp）。返回列号才能把星期和它真正的列对上。
+    """
     for index, row in enumerate(rows[:8]):
         days = [fields.extract_weekday(cell) for cell in row]
         hit = sum(1 for d in days if d)
         if hit >= 2 and len(row) <= hit + 2:
-            return index, [d or 0 for d in days]
+            return index, [(col, day) for col, day in enumerate(days) if day]
     return None
 
 
-def parse_rows(rows: list[list[str]], *, source: str = "excel") -> ImportResult:
+def _align_offset(header_row: list[str], day_cols: list[tuple[int, int]],
+                  data_row: list[str]) -> int:
+    """数据行相对表头的列偏移（-1 / 0 / +1）。
+
+    课表格子的列对齐有三种常见形态：
+
+    * 表头有「节次」列、数据行也有节次列 → 偏移 0；
+    * 表头只有星期、数据行第 1 格是节次（多出来的一列）→ 偏移 +1；
+    * 表头有「节次」列、数据行第 1 格直接是课程（节次并进单元格）→ 偏移 -1。
+
+    靠「数据行第 1 格像不像节次」来判，比靠列数猜稳得多。
+    """
+    if not day_cols:
+        return 0
+    label_like = bool(fields.extract_periods(data_row[0])) if data_row else False
+    if not label_like and len(data_row) == 1:
+        label_like = bool(re.fullmatch(r"\d{1,2}", data_row[0].strip()))
+    header_first = day_cols[0][0]
+    if label_like:
+        # 数据行第 1 格是节次
+        return 1 if header_first == 0 else 0
+    # 数据行第 1 格是课程：表头第 0 列是星期时直接对齐，否则往前挪一格
+    return 0 if header_first == 0 else -1
+
+
+def parse_rows(rows: list[list[str]], *, source: str = "excel",
+               total: int = 0) -> ImportResult:
     """解析二维表（Excel/CSV 共用）。"""
     result = ImportResult(source=source, meta={"rows": len(rows)})
     if not rows:
@@ -162,7 +193,7 @@ def parse_rows(rows: list[list[str]], *, source: str = "excel") -> ImportResult:
     mapping = map_columns(rows[0])
 
     if grid and not ({"name", "day"} <= set(mapping)):
-        header_index, days = grid
+        header_index, day_cols = grid
         for row in rows[header_index + 1:]:
             label = row[0] if row else ""
             periods = fields.extract_periods(label)
@@ -171,10 +202,12 @@ def parse_rows(rows: list[list[str]], *, source: str = "excel") -> ImportResult:
             if periods is None:
                 continue
             low, high = periods
-            for offset, day in enumerate(days):
-                if not day or offset >= len(row):
+            offset = _align_offset(rows[header_index], day_cols, row)
+            for col, day in day_cols:
+                position = col + offset
+                if position < 0 or position >= len(row):
                     continue
-                text = row[offset]
+                text = row[position]
                 if fields.is_noise(text):
                     continue
                 course = cell_parser.parse_cell(
@@ -183,6 +216,7 @@ def parse_rows(rows: list[list[str]], *, source: str = "excel") -> ImportResult:
                 if course is not None:
                     result.courses.append(course)
         result.meta["mode"] = "grid"
+        apply_total(result, total)
         result.finalize()
         return result
 
@@ -208,7 +242,8 @@ def parse_rows(rows: list[list[str]], *, source: str = "excel") -> ImportResult:
         raw_weeks = cell("weeks")
         # 「周次」列常写成 1-16 / 1-16周 / 1-15周(单)，这里同时取周次与单双周
         parity = fields.extract_parity(raw_weeks)
-        weeks_text = re.sub(r"[^\d,\-]", "", fields.extract_weeks_text(raw_weeks) or raw_weeks)
+        weeks_text = fields.clean_weeks_text(
+            fields.extract_weeks_text(raw_weeks) or raw_weeks)
         location = cell("location")
         teacher = cell("teacher")
 
@@ -232,12 +267,18 @@ def parse_rows(rows: list[list[str]], *, source: str = "excel") -> ImportResult:
 
     result.meta["mode"] = "table"
     result.meta["columns"] = sorted(mapping)
+    apply_total(result, total)
     result.finalize()
     return result
 
 
-def parse_file(path: Path, *, source: str = "") -> ImportResult:
-    """读取并解析 CSV/Excel 文件。"""
+def parse_file(path: Path, *, source: str = "", total: int = 0) -> ImportResult:
+    """读取并解析 CSV/Excel 文件。
+
+    ``total`` 是用户设定的学期总周数（0 表示未知）：透传给
+    :func:`parse_rows`，让「1-16周」这类文本按真实学期长度解释，
+    也避免解析器擅自把学期缩成 16 周（F1-imp）。
+    """
     path = Path(path)
     if not path.is_file():
         result = ImportResult(source=source or "file")
@@ -249,19 +290,20 @@ def parse_file(path: Path, *, source: str = "") -> ImportResult:
         result = ImportResult(source=source or path.suffix.lstrip("."))
         result.warnings.append(str(exc))
         return result
-    result = parse_rows(rows, source=source or path.suffix.lstrip(".").lower())
+    result = parse_rows(rows, source=source or path.suffix.lstrip(".").lower(),
+                        total=total)
     result.meta["file"] = str(path)
     return result
 
 
-def parse_delimited_text(text: str, *, source: str = "csv") -> ImportResult:
+def parse_delimited_text(text: str, *, source: str = "csv", total: int = 0) -> ImportResult:
     """把一段制表符/逗号分隔的文本当作表格解析（用户直接粘贴表格时用）。"""
     lines = [line for line in str(text or "").splitlines() if line.strip()]
     if not lines:
         return ImportResult(source=source)
     delimiter = "\t" if "\t" in lines[0] else ","
     rows = [[c.strip() for c in line.split(delimiter)] for line in lines]
-    return parse_rows(rows, source=source)
+    return parse_rows(rows, source=source, total=total)
 
 
 __all__ = [

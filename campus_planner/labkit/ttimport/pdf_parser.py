@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .models import DraftCourse, ImportResult
+from .models import DraftCourse, ImportResult, apply_total
 from .progress import as_progress
 
 try:  # pymupdf 在全局与 lab/.venv 都有
@@ -397,11 +397,12 @@ def _parse_extras(text: str, *, source: str) -> list[DraftCourse]:
 
 # --------------------------------------------------------------------------- 主流程
 def parse_pdf(path: str | Path, *, source: str = "pdf",
-              progress: Any = None) -> ImportResult:
+              progress: Any = None, total: int = 0) -> ImportResult:
     """解析文字型课表 PDF；扫描件自动退化到 OCR。
 
     ``progress`` 接收 :class:`labkit.ttimport.progress.Progress`，
-    按页分摊回报。
+    按页分摊回报。``total`` 是用户设定的学期总周数（0 表示未知），
+    透传给周次解释与 OCR 兜底路径。
     """
     target = Path(path)
     result = ImportResult(source=source)
@@ -461,7 +462,7 @@ def parse_pdf(path: str | Path, *, source: str = "pdf",
         result.meta["textChars"] = total_chars
 
         if total_chars < 40:
-            return _parse_via_ocr(target, result, progress=progress)
+            return _parse_via_ocr(target, result, progress=progress, total=total)
     finally:
         try:
             doc.close()
@@ -486,13 +487,15 @@ def parse_pdf(path: str | Path, *, source: str = "pdf",
 
     if not result.courses:
         result.warnings.append("没从 PDF 里解析出课程，可能不是标准教务课表格式。")
+    apply_total(result, total)
     result.finalize()
     if progress is not None:
         progress.set(1.0, text="PDF 解析完成")
     return result
 
 
-def _parse_via_ocr(path: Path, base: ImportResult, progress: Any = None) -> ImportResult:
+def _parse_via_ocr(path: Path, base: ImportResult, progress: Any = None,
+                   total: int = 0) -> ImportResult:
     """扫描件 PDF：逐页渲染成图，走截图 OCR，再合并。"""
     from . import ocr as ocr_mod
     from ..common import paths
@@ -515,7 +518,8 @@ def _parse_via_ocr(path: Path, base: ImportResult, progress: Any = None) -> Impo
             try:
                 page_progress = (progress.slice(1.0 / page_total)
                                  if progress is not None else None)
-                one = ocr_mod.parse_image(str(temp), progress=page_progress)
+                one = ocr_mod.parse_image(str(temp), progress=page_progress,
+                                          total=total)
             except Exception as exc:  # noqa: BLE001
                 merged.warnings.append(f"第 {number} 页 OCR 失败：{type(exc).__name__}: {exc}")
                 continue
@@ -530,6 +534,7 @@ def _parse_via_ocr(path: Path, base: ImportResult, progress: Any = None) -> Impo
             doc.close()
         except Exception:  # noqa: BLE001
             pass
+    apply_total(merged, total)
     merged.finalize()
     merged.meta["mode"] = "pdf-ocr"
     if progress is not None:

@@ -1,0 +1,91 @@
+{
+  "version": 3,
+  "sample": false,
+  "settings": {
+    "term_name": "2026-2027学年第1学期",
+    "term_start": "2026-09-14",
+    "total_weeks": 18,
+    "show_weekend": true,
+    "glass": 70,
+    "reduce_motion": false,
+    "onboarded": false,
+    "checklist_dismissed": false,
+    "theme_mode": "light",
+    "hints_dismissed": []
+  },
+  "periods": [
+    {
+      "start": "08:05",
+      "end": "08:50"
+    },
+    {
+      "start": "08:50",
+      "end": "09:35"
+    },
+    {
+      "start": "09:50",
+      "end": "10:35"
+    },
+    {
+      "start": "10:40",
+      "end": "11:25"
+    },
+    {
+      "start": "11:30",
+      "end": "12:15"
+    },
+    {
+      "start": "13:40",
+      "end": "14:25"
+    },
+    {
+      "start": "14:35",
+      "end": "15:20"
+    },
+    {
+      "start": "15:30",
+      "end": "16:15"
+    },
+    {
+      "start": "16:25",
+      "end": "17:10"
+    },
+    {
+      "start": "18:30",
+      "end": "19:15"
+    },
+    {
+      "start": "19:25",
+      "end": "20:10"
+    },
+    {
+      "start": "20:20",
+      "end": "21:05"
+    }
+  ],
+  "courses": [],
+  "exams": [],
+  "tasks": [
+    {
+      "id": "t1",
+      "text": "probe-task",
+      "type": "once",
+      "done": true,
+      "created": "2026-12-06",
+      "done_date": "2026-12-06",
+      "deadline": null,
+      "history": {
+        "2026-12-06": "2026-12-06T17:21:47"
+      },
+      "note": ""
+    }
+  ],
+  "exam_types": [
+    "闭卷",
+    "开卷",
+    "机考",
+    "大作业",
+    "口试",
+    "论文"
+  ]
+}

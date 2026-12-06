@@ -18,6 +18,7 @@ from __future__ import annotations
 import html
 import re
 import time
+import urllib.parse
 from typing import Any
 
 from .models import SCHEMA, Sentence, Sense, WordEntry
@@ -228,7 +229,11 @@ def build_voice_url(token: str, accent: str = "uk") -> str:
     """把发音 token 拼成可下载的 mp3 地址。
 
     token 里一般已经带了 ``&type=1``；没有就按口音补上。
-    **空格必须编码成 ``+``**（有道接受 ``+`` 或 ``%20``）。
+
+    **token 必须做百分号编码**：中文词的 ``ukspeech`` 就是词本身，
+    直接塞进 URL 会让 ``urllib`` 抛 ``UnicodeEncodeError``（那是 ``ValueError``，
+    不是 ``OSError``，于是网络层一个都接不住，异常直接冲到界面）。
+    另外 ``#`` 不编码会被当成 fragment 的开头，后面的内容整个丢掉。
     """
     token = (token or "").strip()
     if not token:
@@ -236,7 +241,10 @@ def build_voice_url(token: str, accent: str = "uk") -> str:
     if "&type=" not in token:
         kind = "1" if accent == "uk" else "2"
         token = f"{token}&type={kind}"
+    # 先把空格换成 ``+``（有道接受 ``+`` 或 ``%20``），再整体编码：
+    # ``quote`` 默认不会碰 ``&`` / ``=``，所以 ``&type=1`` 这类参数分隔符能保住。
     token = token.replace(" ", "+")
+    token = urllib.parse.quote(token, safe="=&+,")
     return VOICE_URL.format(token=token)
 
 

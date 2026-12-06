@@ -296,7 +296,22 @@ class OcrDownloadHud(QObject):
             self._timer.stop()
             self._done_at = 0.0
 
-    def _on_done(self) -> None:
+    def _on_done(self, ok: bool = True) -> None:
+        """安装线程结束。
+
+        ``ok`` 来自 :meth:`EnvInstaller.run` 的真实返回值。**失败时绝不能
+        走成功态**：旧实现这里不接参数（信号却是 ``Signal(bool)``），
+        于是无论安装成功还是失败都会亮「安装完成」并通知主程序
+        「OCR 已就绪」——用户看到的是假的成功。
+        """
+        if not ok:
+            # 失败原因已经由 ``error`` 信号写进面板；这里只保证状态是错误态，
+            # 绝不发 ``succeeded``。
+            if self.ball._state != "error":
+                self.ball.set_state("error")
+                self.panel.set_stage("安装未完成")
+            self._done_at = time.monotonic()
+            return
         self.ball.set_state("done")
         self.ball.set_progress(1.0)
         self.panel.set_stage("安装完成，截图识别已可用")
