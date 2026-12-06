@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import tempfile
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
@@ -998,11 +999,31 @@ def data_path() -> Path:
 
 
 def save_data(data: AppData, path: Path | str | None = None) -> Path:
+    """原子写盘：先写同目录下的唯一临时文件，再 ``os.replace`` 换名。
+
+    旧实现用固定的 ``data.json.tmp``：两个实例同时保存时互相把对方的
+    临时文件换走/覆盖，最后落盘的是**残缺**的那份。改成
+    ``mkstemp`` 唯一名后，多开实例各写各的临时文件，谁也踩不到谁。
+    """
     target = Path(path) if path else data_path()
     target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_suffix(target.suffix + ".tmp")
-    tmp.write_text(json.dumps(data.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(tmp, target)
+    payload = json.dumps(data.to_dict(), ensure_ascii=False, indent=2)
+    fd, tmp_name = tempfile.mkstemp(
+        prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent)
+    )
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, target)
+    except BaseException:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        raise
     return target
 
 

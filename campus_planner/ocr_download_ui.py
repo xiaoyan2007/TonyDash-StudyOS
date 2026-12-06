@@ -13,9 +13,9 @@ from __future__ import annotations
 import time
 
 from PySide6.QtCore import QObject, QRectF, Qt, QTimer, Signal, Slot
-from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QHBoxLayout, QLabel, QPushButton, QProgressBar, QSizePolicy,
+    QHBoxLayout, QLabel, QPushButton, QProgressBar,
     QVBoxLayout, QWidget,
 )
 

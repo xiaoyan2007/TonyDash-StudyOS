@@ -19,7 +19,6 @@ from PySide6.QtWidgets import (
 )
 
 from ..common import paths
-from ..wordbook import api as wapi
 from .entry_view import EntryView
 from .kit import Kit
 from .media import AudioPlayback

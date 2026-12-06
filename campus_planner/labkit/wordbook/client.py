@@ -25,7 +25,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zlib
-from typing import Any, Callable
+from typing import Callable
 
 from . import parser as P
 from .models import WordEntry

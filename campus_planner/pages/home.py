@@ -5,11 +5,10 @@ from datetime import date as Date, datetime
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
-    QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget,
+    QHBoxLayout, QLabel, QVBoxLayout, QWidget,
 )
 
 from .. import core, theme, widgets
-from . import common
 
 
 def _greeting(hour: int) -> str:

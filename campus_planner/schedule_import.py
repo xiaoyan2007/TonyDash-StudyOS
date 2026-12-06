@@ -26,7 +26,6 @@ from .widgets import GlassDialog
 # ``api.parse_many`` 只在真正调用时才懒加载 ``merge``，而它跑在后台线程里；
 # 新拷贝的文件首次读取可能被系统实时扫描拖慢数秒，界面会一直停在「准备中…」。
 # 这里在主进程启动时就先导入，让首次打开对话框不必付这笔钱。
-from .labkit.ttimport import merge as _merge  # noqa: F401 - 仅为预导入
 
 __all__ = [
     "CourseImportDialog", "ScheduleImportPage", "apply_import", "to_courses",

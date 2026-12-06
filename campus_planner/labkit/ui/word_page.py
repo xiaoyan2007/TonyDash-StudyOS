@@ -21,7 +21,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout, QProgressBar, QPlainTextEdit, QScrollArea, QVBoxLayout, QWidget,
 )
 
-from ..wordbook import api as wapi
 from ..wordbook import translate as T
 from .entry_view import EntryView
 from .kit import Kit

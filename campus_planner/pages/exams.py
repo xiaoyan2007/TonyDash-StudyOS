@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import date as Date, datetime
 
 from PySide6.QtCore import QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QFontMetrics, QPainter, QPen
+from PySide6.QtGui import QColor, QFontMetrics, QPainter
 from PySide6.QtWidgets import (
     QLayout,
     QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget,

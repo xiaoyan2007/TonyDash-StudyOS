@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 
-from . import cell_parser, fields, weeks as weeks_mod
+from . import cell_parser, fields
 from .models import DraftCourse, ImportResult, apply_total
 
 #: 一条「课程记录」的开头：6 位以上课程号，或明确带星期+节次

@@ -6,7 +6,7 @@ from datetime import date as Date
 from PySide6.QtCore import QDate, Qt, QTime, Signal
 from PySide6.QtGui import QDoubleValidator, QIntValidator
 from PySide6.QtWidgets import (
-    QGridLayout, QHBoxLayout, QLabel, QLineEdit, QSlider, QVBoxLayout, QWidget,
+    QGridLayout, QHBoxLayout, QLineEdit, QSlider, QVBoxLayout, QWidget,
 )
 
 from . import core, theme, widgets

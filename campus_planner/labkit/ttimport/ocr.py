@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 
 from . import cell_parser, fields
-from .models import DraftCourse, ImportResult, apply_total
+from .models import ImportResult, apply_total
 from .progress import as_progress
 
 try:  # numpy 与 Pillow 是图片路径的硬需求，缺失时给可读提示而不是崩

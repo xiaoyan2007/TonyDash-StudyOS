@@ -12,7 +12,7 @@ import math
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import (
-    QColor, QFont, QFontDatabase, QIcon, QImage, QLinearGradient, QPainter,
+    QColor, QFont, QFontDatabase, QIcon, QLinearGradient, QPainter,
     QPainterPath, QPen, QPolygonF, QPixmap, QRadialGradient,
 )
 from PySide6.QtWidgets import (

@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Callable, Sequence
 
 from . import ocr as ocr_mod
-from . import tabular, text_parser, weeks as weeks_mod
+from . import tabular, text_parser
 from .models import DraftCourse, ImportResult
 from .progress import as_progress
 

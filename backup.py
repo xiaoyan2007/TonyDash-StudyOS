@@ -19,6 +19,47 @@ IGNORE = shutil.ignore_patterns(
 )
 
 
+def _app_version() -> str:
+    """从 ``campus_planner/core.py`` 里读当前版本号（读不到就当未知）。"""
+    try:
+        text = (ROOT / "campus_planner" / "core.py").read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    match = re.search(r"APP_VERSION\s*=\s*['\"]([^'\"]+)", text)
+    return match.group(1).strip() if match else ""
+
+
+def _version_tag(version: str) -> str:
+    """``"Beta 1.5"`` → ``"Beta1.5"``（跟安装包文件名的命名规则一致）。
+
+    只去掉**空格**，保留点号 —— 安装包叫 ``Beta1.5-Setup.exe``，
+    把点号也滤掉就变成 ``Beta15``，反而对不上。
+    """
+    return version.replace(" ", "").strip()
+
+
+def _current_setups() -> list[Path]:
+    """当前版本的安装包（``release/TonyDash学习终端-<版本>-Setup.exe``）。
+
+    找不到精确匹配的，就退回 release 目录里最新的一个 ``*-Setup.exe``——
+    宁可带上旧一点的包，也别让备份里完全没有安装包。
+    """
+    release = ROOT / "release"
+    if not release.is_dir():
+        return []
+    tag = _version_tag(_app_version())
+    if tag:
+        exact = release / f"TonyDash学习终端-{tag}-Setup.exe"
+        if exact.is_file():
+            return [exact]
+    setups = sorted(
+        (p for p in release.glob("*-Setup.exe") if p.is_file()),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    return setups[:1]
+
+
 def _safe(label: str) -> str:
     keep = []
     for ch in label.strip():
@@ -54,21 +95,15 @@ def main() -> int:
                 app_dir.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(item, app_dir / item.name)
 
-    setup = ROOT / "release" / "TonyDash学习终端-Beta1.2-Setup.exe"
-    if setup.is_file():
+    # 安装包：按**当前版本**找，而不是写死某个旧版本号。
+    # 旧实现写死 "Beta1.2-Setup.exe"，发到 1.5 之后备份里带的还是 1.2 的包。
+    for setup in _current_setups():
         app_dir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(setup, app_dir / setup.name)
 
     files = [p for p in dest.rglob("*") if p.is_file()]
     size = sum(p.stat().st_size for p in files)
-    version = "unknown"
-    try:
-        text = (ROOT / "campus_planner" / "core.py").read_text(encoding="utf-8")
-        match = re.search(r"APP_VERSION\s*=\s*['\"]([^'\"]+)", text)
-        if match:
-            version = match.group(1)
-    except OSError:
-        pass
+    version = _app_version() or "unknown"
 
     (dest / "MANIFEST.txt").write_text(
         f"备份时间: {time.strftime('%Y-%m-%d %H:%M:%S')}\n"

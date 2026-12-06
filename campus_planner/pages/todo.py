@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 import random
-from datetime import date as Date, datetime, timedelta
+from datetime import date as Date, datetime
 
 from PySide6.QtCore import (
     QDate, QEasingCurve, QPointF, QRectF, Qt, QTimer, QVariantAnimation, Signal,

@@ -6,7 +6,7 @@ from datetime import date as Date, datetime
 from PySide6.QtCore import QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import (
-    QHBoxLayout, QLabel, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
+    QHBoxLayout, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 
 from .. import core, theme, widgets
@@ -30,6 +30,8 @@ class TimetableWidget(QWidget):
         self.search = ""
         self.days: list[int] = list(range(1, 8))
         self.hover: tuple[int, int] | None = None
+        self._conflicts: dict[str, list[tuple[core.Course, list[int]]]] | None = None
+        self._conflict_key: tuple | None = None
         self.setMouseTracking(True)
         self.setStyleSheet("background: transparent;")
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -55,6 +57,31 @@ class TimetableWidget(QWidget):
         self.setMinimumSize(self._min_width(), self._y0 + self._rows() * ROW_H + 6)
         self.updateGeometry()
         self.update()
+
+    def _conflict_map(self) -> dict[str, list[tuple[core.Course, list[int]]]]:
+        """冲突表**按课程内容缓存**。
+
+        旧实现每次 ``paintEvent`` 都重算一遍 ``core.conflicts_map``——
+        那是 O(n²) 的两两比对，窗口每动一下就重算一次，课程一多就卡。
+
+        这里用一个 O(n) 的**内容指纹**做键：课程被增删改后指纹会变，
+        冲突表随之重建；窗口只是重绘（移动鼠标、切周）时指纹不变，
+        直接复用上一次的结果。
+        """
+        if not self.data:
+            return {}
+        total = self.data.settings.total_weeks
+        fingerprint = (
+            total,
+            tuple(
+                (c.id, c.day, c.start, c.end, c.weeks.mode, c.weeks.text)
+                for c in self.data.courses
+            ),
+        )
+        if self._conflicts is None or self._conflict_key != fingerprint:
+            self._conflicts = core.conflicts_map(self.data.courses, total)
+            self._conflict_key = fingerprint
+        return self._conflicts
 
     # -- 几何
     def _col_width(self) -> float:
@@ -194,7 +221,7 @@ class TimetableWidget(QWidget):
                 p.drawText(rect, Qt.AlignmentFlag.AlignCenter, theme.icon_char("plus"))
 
         # 课程块
-        conflicts = core.conflicts_map(self.data.courses, settings.total_weeks)
+        conflicts = self._conflict_map()
         for course in self.data.courses:
             if course.day not in self.days:
                 continue

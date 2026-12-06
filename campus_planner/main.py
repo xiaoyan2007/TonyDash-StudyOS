@@ -4,21 +4,21 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QPoint, QRectF, QSize, Qt, QTimer, QPropertyAnimation, QAbstractAnimation
+from PySide6.QtCore import QEvent, QPoint, QRectF, QSize, Qt, QTimer, QPropertyAnimation
 from PySide6.QtGui import (
-    QColor, QCursor, QDesktopServices, QPainter, QPainterPath, QPen, QPixmap, QShortcut,
+    QColor, QDesktopServices, QPainter, QPainterPath, QPen, QPixmap, QShortcut,
     QKeySequence,
 )
 from PySide6.QtCore import QUrl
 from PySide6.QtWidgets import (
-    QApplication, QAbstractButton, QAbstractSpinBox, QButtonGroup, QComboBox, QDateEdit,
+    QApplication, QAbstractSpinBox, QButtonGroup, QComboBox, QDateEdit,
     QFileDialog, QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QLineEdit, QPushButton,
     QStackedWidget, QTimeEdit, QVBoxLayout, QWidget,
 )
 
 from . import core, dialogs, ocr_download_ui, onboarding, schedule_import, theme, widgets
 from .about_dialogs import AboutDialog
-from .pages import common, exams, home, schedule, settings, todo, wordbook
+from .pages import exams, home, schedule, settings, todo, wordbook
 
 
 class TitleBar(QWidget):
