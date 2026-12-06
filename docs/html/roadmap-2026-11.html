@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>现状报告与未来开发计划 · TonyDash 学习终端</title>
+<style>
+:root {
+  --bg: #f6f8fc;
+  --panel: #ffffff;
+  --ink: #1b1d22;
+  --ink-soft: #55595f;
+  --ink-faint: #8a8f98;
+  --line: #e3e7ef;
+  --accent: #0a6cff;
+  --accent-soft: #e8f1ff;
+  --code-bg: #f2f4f8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161c;
+    --panel: #1b1e26;
+    --ink: #e8eaf0;
+    --ink-soft: #a8adb8;
+    --ink-faint: #767c88;
+    --line: #2a2f3a;
+    --accent: #5aa2ff;
+    --accent-soft: #1d2b42;
+    --code-bg: #232833;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.75 -apple-system, "Segoe UI", "Microsoft YaHei UI",
+        "PingFang SC", "Hiragino Sans GB", sans-serif;
+}
+.wrap { max-width: 960px; margin: 0 auto; padding: 40px 24px 96px; }
+header.top {
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  padding: 18px 24px;
+  position: sticky; top: 0; z-index: 10;
+}
+header.top .inner {
+  max-width: 960px; margin: 0 auto;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+header.top .brand { font-weight: 700; letter-spacing: .2px; }
+header.top nav { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+header.top nav a {
+  color: var(--ink-soft); text-decoration: none; font-size: 14px;
+  padding: 6px 10px; border-radius: 8px;
+}
+header.top nav a:hover { background: var(--accent-soft); color: var(--accent); }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.8em 0 .6em; }
+h1 { font-size: 1.9em; margin-top: .2em; }
+h2 {
+  font-size: 1.35em; padding-bottom: .3em;
+  border-bottom: 1px solid var(--line);
+}
+h3 { font-size: 1.1em; }
+p { margin: .9em 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 1.4em; }
+li { margin: .35em 0; }
+code {
+  background: var(--code-bg); padding: .12em .4em;
+  border-radius: 5px; font-size: .88em;
+  font-family: "Cascadia Mono", Consolas, monospace;
+}
+pre {
+  background: var(--code-bg); border: 1px solid var(--line);
+  border-radius: 10px; padding: 14px 16px; overflow-x: auto;
+}
+pre code { background: none; padding: 0; font-size: .86em; line-height: 1.6; }
+blockquote {
+  margin: 1em 0; padding: .6em 1em;
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft); border-radius: 0 8px 8px 0;
+}
+blockquote p { margin: .2em 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+.table-wrap { overflow-x: auto; margin: 1.2em 0; }
+table {
+  border-collapse: collapse; width: 100%; font-size: .94em;
+  background: var(--panel);
+}
+th, td {
+  border: 1px solid var(--line); padding: 8px 11px;
+  text-align: left; vertical-align: top;
+}
+th { background: var(--accent-soft); font-weight: 600; }
+tr:nth-child(even) td { background: color-mix(in srgb, var(--bg) 55%, transparent); }
+img { max-width: 100%; border-radius: 8px; }
+.meta { color: var(--ink-faint); font-size: 14px; margin-top: 8px; }
+.card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 18px 20px; margin: 14px 0;
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; background: var(--accent-soft);
+  color: var(--accent);
+}
+.tag-missing { background: #fff1e6; color: #b45309; }
+.tag-have { background: #e8f7ee; color: #147a43; }
+@media (prefers-color-scheme: dark) {
+  .tag-missing { background: #3a2a17; color: #f0b259; }
+  .tag-have { background: #16351f; color: #4ade80; }
+}
+.nav-toc {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px 18px; margin: 18px 0 26px;
+}
+.chk { display: grid; gap: 10px; }
+.chk-item {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 13px 16px;
+}
+.chk-item h4 {
+  margin: 0 0 5px; font-size: 1em;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.chk-item p { margin: .2em 0 0; color: var(--ink-soft); font-size: 14px; }
+.chk-item ul { margin: .4em 0 0; font-size: 14px; }
+.st {
+  font-size: 12px; font-weight: 600; padding: 2px 9px;
+  border-radius: 999px; white-space: nowrap;
+}
+.st-have { background: #e8f7ee; color: #147a43; }
+.st-part { background: #fff4e0; color: #9a5b00; }
+.st-no   { background: #fdecec; color: #a4262c; }
+.st-skip { background: #eceff4; color: #5b6472; }
+.idea {
+  background: var(--panel); border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 12px 0;
+}
+.idea h4 { margin: 0 0 6px; font-size: 1.02em; }
+.idea p { margin: .3em 0; color: var(--ink-soft); }
+.idea .shape { color: var(--ink); }
+.kv { color: var(--ink-faint); font-size: 13px; }
+@media (prefers-color-scheme: dark) {
+  .st-have { background: #16351f; color: #4ade80; }
+  .st-part { background: #3a2f17; color: #f0b259; }
+  .st-no   { background: #3d1f21; color: #fca5a5; }
+  .st-skip { background: #262b33; color: #9aa3b0; }
+}
+.nav-toc summary { cursor: pointer; font-weight: 600; }
+.nav-toc ol { margin: .6em 0 0; }
+footer {
+  margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
+  color: var(--ink-faint); font-size: 14px;
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="inner">
+  <span class="brand">TonyDash 学习终端</span>
+  <nav><a href="index.html">首页</a><a href="settings-checklist.html">设置页清单</a><a href="next-steps.html">后续开发思路</a><a href="roadmap-2026-11.html" aria-current="page">现状与计划</a><a href="research-2026-11.html">竞品调研</a><a href="audit-2026-12.html">审计报告</a><a href="readme.html">README</a><a href="success.html">发布手册</a></nav>
+</div></header>
+<main class="wrap">
+<details class="nav-toc"><summary>本页目录</summary><ol><li><a href="#一-使命与愿景">一、使命与愿景</a></li><li><a href="#二-现状-beta-1-5-2026-11-05-发布">二、现状（Beta 1.5，2026-11-05 发布）</a></li><li><a href="#已完成且有验证的能力">已完成且有验证的能力</a></li><li><a href="#工程质量现状">工程质量现状</a></li><li><a href="#三-市场判断-调研结论浓缩">三、市场判断（调研结论浓缩）</a></li><li><a href="#四-未来开发计划">四、未来开发计划</a></li><li><a href="#beta-1-6-打磨导入与桌面存在感-预计-2-3-周">Beta 1.6 —— 打磨导入与桌面存在感（预计 2-3 周）</a></li><li><a href="#beta-1-7-记忆与自动化-预计-3-4-周">Beta 1.7 —— 记忆与自动化（预计 3-4 周）</a></li><li><a href="#beta-1-8-生态与分发-方向性">Beta 1.8+ —— 生态与分发（方向性）</a></li><li><a href="#明确不做">明确不做</a></li><li><a href="#五-商业模式与分发策略">五、商业模式与分发策略</a></li><li><a href="#六-技术演进-多语言混合的可能性">六、技术演进：多语言混合的可能性</a></li><li><a href="#七-近期行动清单">七、近期行动清单</a></li></ol></details><h1 id="tonydash学习终端-现状报告与未来开发计划">TonyDash学习终端 —— 现状报告与未来开发计划</h1>
+<p>日期：2026-11-06　版本：Beta 1.5　作者：xiaoyan2007 调研依据：<a href="research-2026-11.md">docs/research-2026-11.md</a>（App Store 结构化评分 / 官方产品页 / 开源仓库，来源可复核）</p>
+<hr />
+<h2 id="一-使命与愿景">一、使命与愿景</h2>
+<p><strong>使命</strong>：把大学生的课表、考试、待办收进一块不用登录、不上传、不开广告的玻璃屏幕里，让"知道接下来该干什么"这件事零门槛。</p>
+<p><strong>愿景</strong>：成为 Windows 桌面上大学生默认的学习面板——打开电脑就能看到下一节课、今天要交什么、离考试还有几天；数据永远属于学生自己。</p>
+<p><strong>产品宪法</strong>（来自调研中竞品塌方的教训，任何开发决策先过这五条）：</p>
+<ol><li>无账号、不强制登录</li></ol>
+<ol><li>数据纯本地，不上传服务器</li></ol>
+<ol><li>无广告，核心功能永久免费</li></ol>
+<ol><li>秒级启动，安装包小</li></ol>
+<ol><li>AI 只干脏活（解析 / 转换 / 整理），不做对话式噱头</li></ol>
+<hr />
+<h2 id="二-现状-beta-1-5-2026-11-05-发布">二、现状（Beta 1.5，2026-11-05 发布）</h2>
+<h3 id="已完成且有验证的能力">已完成且有验证的能力</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">能力</th><th style="text-align:left">状态</th><th style="text-align:left">备注</th></tr></thead><tbody><tr><td style="text-align:left">课表管理：自绘网格、周次换算、冲突检测、搜索</td><td style="text-align:left">✅ 稳定</td><td style="text-align:left">39 项核心单测覆盖</td></tr><tr><td style="text-align:left">多格式课表导入：Excel/CSV/PDF/截图OCR/粘贴文本</td><td style="text-align:left">✅ 稳定</td><td style="text-align:left">识别在原窗口动画跳转；OCR 组件缺失时询问→下载中心自动安装（71MB，TUNA 镜像优先，MD5 校验，纯解压无 pip）；装完进程内识别（比子进程更快）</td></tr><tr><td style="text-align:left">期末考试信息系统：倒计时、冲突提醒、ICS 导出</td><td style="text-align:left">✅ 稳定</td><td style="text-align:left"></td></tr><tr><td style="text-align:left">待办清单：每日/每周/一次性、完成历史、彩纸动画</td><td style="text-align:left">✅ 稳定</td><td style="text-align:left"></td></tr><tr><td style="text-align:left">词典查询 + 单词本：有道接口、翻译 11 语、离线发音</td><td style="text-align:left">✅ 稳定</td><td style="text-align:left">百分比进度条；单词本/缓存独立目录</td></tr><tr><td style="text-align:left">昼夜主题、毛玻璃、启动动画</td><td style="text-align:left">✅ 稳定</td><td style="text-align:left">全页面切主题重建验证</td></tr><tr><td style="text-align:left">打包分发：NSIS 安装包 / 便携 zip</td><td style="text-align:left">✅</td><td style="text-align:left">覆盖安装询问、TonyDash_StudyOS 目录保护、EULA</td></tr></tbody></table></div>
+<h3 id="工程质量现状">工程质量现状</h3>
+<ul><li>测试：78 项（39 core + 6 tasks + 33 gui + 2 isolation），全离屏，约 7 秒跑完</li></ul>
+<ul><li>已知债：OCR 进程内加载在本机开发环境受嵌入式 Python 布局干扰（<code>D:\Program Files (x86)\</code> 根混有旧 DLL），打包版环境干净已验证；开发树的复现依赖 <code>lab/.venv</code> 子进程兜底</li></ul>
+<ul><li>自测流程债：上一轮整链验证耗时过长（多轮手工排障），本轮起收敛为三条固定命令：<code>py -m unittest discover -s tests -q</code>、<code>py main.py --selftest</code>、<code>py main.py --ocr-selftest</code>（第三条在打包版内完整走下载→识别链）</li></ul>
+<hr />
+<h2 id="三-市场判断-调研结论浓缩">三、市场判断（调研结论浓缩）</h2>
+<ol><li><strong>空白点</strong>：Windows 桌面"课表+考试倒计时+待办"一体化没有成熟竞品。手机课表 App（超级课程表 2.92 分 / WakeUp 1.69 分）口碑塌方且全部不上桌面；桌面工具（滴答清单、ClassIsland）不懂课表或定位教室大屏。</li></ol>
+<ol><li><strong>第一卖点已被验证</strong>："10 秒出课表"。导入成功率 = 口碑 = 分发。</li></ol>
+<ol><li><strong>竞品死因 = 我们的宪法</strong>：广告、强制账号、订阅墙、203MB 臃肿包体。</li></ol>
+<ol><li><strong>桌面专属价值</strong>：常驻桌面的"下一节课 + 今日待办 + 考试倒计时"，手机锁屏组件做不到。</li></ol>
+<ol><li><strong>分发是独立开发者最大瓶颈</strong>（小律 4.96 分也自嘲难宣传）→ 优先 GitHub / 少数派 / 校园社群低成本渠道。</li></ol>
+<hr />
+<h2 id="四-未来开发计划">四、未来开发计划</h2>
+<h3 id="beta-1-6-打磨导入与桌面存在感-预计-2-3-周">Beta 1.6 —— 打磨导入与桌面存在感（预计 2-3 周）</h3>
+<ol><li><strong>教务系统粘贴文本适配扩面</strong>：采集 5-10 所不同学校教务系统的页面文本样例，把解析规则从"一套通用正则"升级为"通用 + 学校特例"两层（导入成功率的直接抓手）</li></ol>
+<ol><li><strong>导出 .ics 全量接入系统日历</strong>：课表（逐周事件）+ 考试（已有）统一导出，让 Windows 日历/锁屏/通知直接可用</li></ol>
+<ol><li><strong>桌面小组件模式</strong>：全屏时间页之外的常驻小卡片（下一节课 + 未完成待办 + 最近考试三行字），置顶显示、可开关——桌面存在的核心形态</li></ol>
+<ol><li><strong>OCR 导入体验收尾</strong>：识别中可取消、失败原因可视化（组件加载失败给一键重装）</li></ol>
+<h3 id="beta-1-7-记忆与自动化-预计-3-4-周">Beta 1.7 —— 记忆与自动化（预计 3-4 周）</h3>
+<ol><li><strong>考试安排粘贴解析</strong>：教务系统的考试安排页文本 → 一键生成多场考试（复用课表文本解析器骨架）</li></ol>
+<ol><li><strong>作业/待办快速捕捉</strong>：全局热键（如 Alt+S）从任何地方快速记一条待办</li></ol>
+<ol><li><strong>数据增强</strong>：学期归档（旧学期数据一键封存）、跨学期统计（出勤节数、待办完成率）</li></ol>
+<ol><li><strong>单词本 2.0</strong>：ETS 词书导入、复习提醒（艾宾浩斯间隔）、查词历史</li></ol>
+<h3 id="beta-1-8-生态与分发-方向性">Beta 1.8+ —— 生态与分发（方向性）</h3>
+<ol><li><strong>安装包瘦身</strong>：调研显示"小体积"是竞品塌方点之一；评估 PySide6 按需裁剪、UPX 压缩、按架构分包，目标 Setup ≤ 60MB</li></ol>
+<ol><li><strong>开源核心或公开源码</strong>：嘎嘎课程表（GPL）/ShiGuangSchedule 的社区路线验证了开源对独立开发者的分发价值；至少公开 README + 截图 + Release 到 GitHub（当前 GitHub 仓库待推送）</li></ol>
+<ol><li><strong>多语言界面</strong>（zh-CN 首发预留 en 资源）</li></ol>
+<ol><li><strong>AI 扩展（保持克制）</strong>：只做"拍板书→待办"这类确定性转换，走"识别→结构化→本地预览→确认"管线，绝不加聊天窗</li></ol>
+<h3 id="明确不做">明确不做</h3>
+<p>广告 / 强制账号 / 校园社交资讯 / 订阅墙锁核心功能 / 大而全的笔记系统（Notion 已够好）</p>
+<hr />
+<h2 id="五-商业模式与分发策略">五、商业模式与分发策略</h2>
+<ul><li><strong>定价</strong>：核心永久免费；后续可加"Pro 一次性买断"（如主题皮肤包、云备份加密导出等增值项），拒绝订阅</li></ul>
+<ul><li><strong>捐赠</strong>：爱发电 / GitHub Sponsors 入口放关于页</li></ul>
+<ul><li><strong>分发渠道</strong>（按性价比排序）：GitHub Releases + README（先做）→ 少数派投稿 → 校园社群/表白墙 → B 站演示视频（毛玻璃 UI 天然适合展示）</li></ul>
+<ul><li><strong>口碑抓手</strong>：每个版本把"10 秒导入课表"做成 15 秒短视频</li></ul>
+<hr />
+<h2 id="六-技术演进-多语言混合的可能性">六、技术演进：多语言混合的可能性</h2>
+<p>当前栈：Python 3.14 + PySide6（UI/业务） + onnxruntime（OCR 推理）。混合方案按投入产出排序：</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">方向</th><th style="text-align:left">技术选型</th><th style="text-align:left">用在哪</th><th style="text-align:left">收益</th><th style="text-align:left">成本</th></tr></thead><tbody><tr><td style="text-align:left"><strong>Rust 关键路径</strong>（推荐先试）</td><td style="text-align:left">PyO3 / maturin</td><td style="text-align:left">① 课表文本解析器（正则热路径）② 周次/日期计算 ③ ICS 生成</td><td style="text-align:left">解析吞吐 ↑、可编译为独立 exe 供命令行使用；内存安全</td><td style="text-align:left">中：需学 Rust 构建链，但 PyO3 生态成熟</td></tr><tr><td style="text-align:left"><strong>C++/Rust 原生托盘与小组件</strong></td><td style="text-align:left">Tauri（Rust+WebView）或 WinUI 3</td><td style="text-align:left">桌面常驻卡片、系统托盘、全局热键</td><td style="text-align:left">比纯 Qt 更贴近 Win11 视觉；启动零感知</td><td style="text-align:left">高：双 UI 栈长期维护负担，建议 1.7 之后评估</td></tr><tr><td style="text-align:left"><strong>Go 单文件辅助进程</strong></td><td style="text-align:left">go build</td><td style="text-align:left">自动更新器、崩溃收集小工具</td><td style="text-align:left">单 exe 免依赖</td><td style="text-align:left">低但优先级低</td></tr><tr><td style="text-align:left"><strong>JS/TS</strong></td><td style="text-align:left">不引入</td><td style="text-align:left">——</td><td style="text-align:left">前端生态对桌面无增益，徒增体积</td><td style="text-align:left">——</td></tr></tbody></table></div>
+<p><strong>结论</strong>：1.6/1.7 保持纯 Python（PySide6 生态足够，过早混合只会拖慢迭代）；1.7 后把「文本解析器 + 周次引擎」抽成 Rust 模块是第一个值得的混合点（同时产出 CLI 工具反哺导入成功率测试）；桌面常驻卡片若 Qt 实现遇到性能/视觉天花板，再上 Tauri。</p>
+<hr />
+<h2 id="七-近期行动清单">七、近期行动清单</h2>
+<ul><li>[ ] 推送 GitHub（本地领先 origin 14 个提交，仓库已配好）</li></ul>
+<ul><li>[ ] Beta 1.5 装机实测：OCR 下载中心全流程（新机器视角）</li></ul>
+<ul><li>[ ] 收集 5-10 所学校教务系统粘贴文本样例（发起同学众包）</li></ul>
+<ul><li>[ ] Beta 1.6 开发分支：ics 全量导出 → 桌面小组件 → 解析扩面</li></ul>
+<ul><li>[ ] 建立发布清单模板（备份→测试→打包→三件套→中立副本→更新日志→提交），每版照单执行，杜绝流程反复</li></ul>
+<footer>由 <code>tools/build_docs_html.py</code> 从 Markdown 自动生成 · 源码为准</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>后续开发思路：功能形态与体验 · TonyDash 学习终端</title>
+<style>
+:root {
+  --bg: #f6f8fc;
+  --panel: #ffffff;
+  --ink: #1b1d22;
+  --ink-soft: #55595f;
+  --ink-faint: #8a8f98;
+  --line: #e3e7ef;
+  --accent: #0a6cff;
+  --accent-soft: #e8f1ff;
+  --code-bg: #f2f4f8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161c;
+    --panel: #1b1e26;
+    --ink: #e8eaf0;
+    --ink-soft: #a8adb8;
+    --ink-faint: #767c88;
+    --line: #2a2f3a;
+    --accent: #5aa2ff;
+    --accent-soft: #1d2b42;
+    --code-bg: #232833;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.75 -apple-system, "Segoe UI", "Microsoft YaHei UI",
+        "PingFang SC", "Hiragino Sans GB", sans-serif;
+}
+.wrap { max-width: 960px; margin: 0 auto; padding: 40px 24px 96px; }
+header.top {
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  padding: 18px 24px;
+  position: sticky; top: 0; z-index: 10;
+}
+header.top .inner {
+  max-width: 960px; margin: 0 auto;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+header.top .brand { font-weight: 700; letter-spacing: .2px; }
+header.top nav { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+header.top nav a {
+  color: var(--ink-soft); text-decoration: none; font-size: 14px;
+  padding: 6px 10px; border-radius: 8px;
+}
+header.top nav a:hover { background: var(--accent-soft); color: var(--accent); }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.8em 0 .6em; }
+h1 { font-size: 1.9em; margin-top: .2em; }
+h2 {
+  font-size: 1.35em; padding-bottom: .3em;
+  border-bottom: 1px solid var(--line);
+}
+h3 { font-size: 1.1em; }
+p { margin: .9em 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 1.4em; }
+li { margin: .35em 0; }
+code {
+  background: var(--code-bg); padding: .12em .4em;
+  border-radius: 5px; font-size: .88em;
+  font-family: "Cascadia Mono", Consolas, monospace;
+}
+pre {
+  background: var(--code-bg); border: 1px solid var(--line);
+  border-radius: 10px; padding: 14px 16px; overflow-x: auto;
+}
+pre code { background: none; padding: 0; font-size: .86em; line-height: 1.6; }
+blockquote {
+  margin: 1em 0; padding: .6em 1em;
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft); border-radius: 0 8px 8px 0;
+}
+blockquote p { margin: .2em 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+.table-wrap { overflow-x: auto; margin: 1.2em 0; }
+table {
+  border-collapse: collapse; width: 100%; font-size: .94em;
+  background: var(--panel);
+}
+th, td {
+  border: 1px solid var(--line); padding: 8px 11px;
+  text-align: left; vertical-align: top;
+}
+th { background: var(--accent-soft); font-weight: 600; }
+tr:nth-child(even) td { background: color-mix(in srgb, var(--bg) 55%, transparent); }
+img { max-width: 100%; border-radius: 8px; }
+.meta { color: var(--ink-faint); font-size: 14px; margin-top: 8px; }
+.card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 18px 20px; margin: 14px 0;
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; background: var(--accent-soft);
+  color: var(--accent);
+}
+.tag-missing { background: #fff1e6; color: #b45309; }
+.tag-have { background: #e8f7ee; color: #147a43; }
+@media (prefers-color-scheme: dark) {
+  .tag-missing { background: #3a2a17; color: #f0b259; }
+  .tag-have { background: #16351f; color: #4ade80; }
+}
+.nav-toc {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px 18px; margin: 18px 0 26px;
+}
+.chk { display: grid; gap: 10px; }
+.chk-item {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 13px 16px;
+}
+.chk-item h4 {
+  margin: 0 0 5px; font-size: 1em;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.chk-item p { margin: .2em 0 0; color: var(--ink-soft); font-size: 14px; }
+.chk-item ul { margin: .4em 0 0; font-size: 14px; }
+.st {
+  font-size: 12px; font-weight: 600; padding: 2px 9px;
+  border-radius: 999px; white-space: nowrap;
+}
+.st-have { background: #e8f7ee; color: #147a43; }
+.st-part { background: #fff4e0; color: #9a5b00; }
+.st-no   { background: #fdecec; color: #a4262c; }
+.st-skip { background: #eceff4; color: #5b6472; }
+.idea {
+  background: var(--panel); border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 12px 0;
+}
+.idea h4 { margin: 0 0 6px; font-size: 1.02em; }
+.idea p { margin: .3em 0; color: var(--ink-soft); }
+.idea .shape { color: var(--ink); }
+.kv { color: var(--ink-faint); font-size: 13px; }
+@media (prefers-color-scheme: dark) {
+  .st-have { background: #16351f; color: #4ade80; }
+  .st-part { background: #3a2f17; color: #f0b259; }
+  .st-no   { background: #3d1f21; color: #fca5a5; }
+  .st-skip { background: #262b33; color: #9aa3b0; }
+}
+.nav-toc summary { cursor: pointer; font-weight: 600; }
+.nav-toc ol { margin: .6em 0 0; }
+footer {
+  margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
+  color: var(--ink-faint); font-size: 14px;
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="inner">
+  <span class="brand">TonyDash 学习终端</span>
+  <nav><a href="index.html">首页</a><a href="settings-checklist.html">设置页清单</a><a href="next-steps.html" aria-current="page">后续开发思路</a><a href="roadmap-2026-11.html">现状与计划</a><a href="research-2026-11.html">竞品调研</a><a href="audit-2026-12.html">审计报告</a><a href="readme.html">README</a><a href="success.html">发布手册</a></nav>
+</div></header>
+<main class="wrap">
+<details class="nav-toc"><summary>本页目录</summary><ol><li><a href="#一-先看清我们现在站在哪">一、先看清我们现在站在哪</a></li><li><a href="#二-四条主线">二、四条主线</a></li><li><a href="#主线-1-从-看板-变成-推送-提醒与常驻">主线 1 · 从「看板」变成「推送」—— 提醒与常驻</a></li><li><a href="#主线-2-从-课表-变成-桌面生活的一部分-常驻小组件">主线 2 · 从「课表」变成「桌面生活的一部分」—— 常驻小组件</a></li><li><a href="#主线-3-从-一次导入-变成-持续跟上-记忆与自动化">主线 3 · 从「一次导入」变成「持续跟上」—— 记忆与自动化</a></li><li><a href="#主线-4-从-装得上-变成-传得开-分发与信任">主线 4 · 从「装得上」变成「传得开」—— 分发与信任</a></li><li><a href="#三-几条贯穿始终的原则">三、几条贯穿始终的原则</a></li><li><a href="#1-ai-只干脏活-不做陪聊">1. 「AI 只干脏活」，不做陪聊</a></li><li><a href="#2-每一项新功能都要有-落地形态-的问题清单">2. 每一项新功能都要有「落地形态」的问题清单</a></li><li><a href="#3-明确不做的事-和调研结论保持一致">3. 明确不做的事（和调研结论保持一致）</a></li><li><a href="#4-默认值要够好">4. 默认值要够好</a></li><li><a href="#5-桌面是主战场">5. 桌面是主战场</a></li><li><a href="#四-形态优先级一览">四、形态优先级一览</a></li><li><a href="#五-一句话总结">五、一句话总结</a></li></ol></details><h1 id="后续开发思路-功能形态与体验">后续开发思路：功能形态与体验</h1>
+<blockquote><p>这份文档只谈<strong>做什么、做成什么样、用户怎么用</strong>。 不谈技术选型、不谈实现路线 —— 那是另一件事。 依据：<code>docs/roadmap-2026-11.md</code>（现状与计划）、<code>docs/research-2026-11.md</code>（竞品调研）、<code>docs/audit-2026-12.md</code>（代码审计）。</p></blockquote>
+<hr />
+<h2 id="一-先看清我们现在站在哪">一、先看清我们现在站在哪</h2>
+<p>一句话：<strong>我们已经把「课表」这件事做到了「能用」，但还没有做到「会一直在用」。</strong></p>
+<p>调研里反复出现的一个规律：课表类 App 的评分分化极猛（超级课程表 2.92 分、WakeUp 1.69 分），而做得轻、做得干净的新秀能到 4.8~4.96 分。拉开差距的不是功能多少，而是<strong>广告、账号、包体</strong>这三件事。加上「导入成功率决定口碑」这个已被验证的卖点，我们可以确认：</p>
+<ul><li><strong>已经站住的位置</strong>：多格式导入（Excel / CSV / PDF / 截图 OCR / 粘贴文本）+ 纯本地 + 无广告。</li></ul>
+<ul><li><strong>还没站住的位置</strong>：<strong>提醒</strong>、<strong>常驻桌面</strong>、<strong>记忆</strong>。课表只是信息，展示信息不等于驱动行为。</li></ul>
+<p>所以后续的功能形态，优先级不该按「哪个功能cool」，而该按<strong>「哪个功能让软件从『看了一眼』变成『离不开』」</strong>来排。</p>
+<hr />
+<h2 id="二-四条主线">二、四条主线</h2>
+<h3 id="主线-1-从-看板-变成-推送-提醒与常驻">主线 1 · 从「看板」变成「推送」—— 提醒与常驻</h3>
+<p><strong>现状形态</strong>：所有信息都要用户主动打开窗口去看。考试页有倒计时，主页有今日课程，但<strong>软件不会主动开口</strong>。</p>
+<p><strong>应该长成什么样</strong>：</p>
+<ol><li><strong>课前提醒</strong>。提前 10 / 15 / 30 分钟（可配）弹一条系统通知：「第 3 节 · 高等数学 · 教学楼 A201 · 还有 15 分钟」。这是整个软件最高频、最刚需、最不需要动脑的一条 —— 一个人坐在电脑前，最需要的不是「课表」，是「该出发了」。</li></ol>
+<ol><li><strong>考试提醒多档</strong>。考前 7 天提醒一次、当天早上再提醒一次、考前 1 小时提醒带上考场和座位号。多档而不是一档，因为不同的人焦虑程度不同。</li></ol>
+<ol><li><strong>待办到期提醒</strong>。当天要交的东西早上推一次，晚上没完成再推一次。</li></ol>
+<ol><li><strong>免打扰时段</strong>。22:00 之后静默；考试周临时「今天别烦我」的开关。</li></ol>
+<ol><li><strong>开机自启 + 系统托盘</strong>。托盘图标显示一个小徽标：「还有 2 节课 / 1 个考试在 3 天后」。不点开也知道今天有事。</li></ol>
+<p><strong>形态要点</strong>：提醒是<strong>通知</strong>，不是弹窗。软件不抢焦点，就在屏幕角落安静地出现一下。点通知 → 直接打开对应的课/考试详情，而不是打开首页让用户自己找。</p>
+<p><strong>为什么排在第一</strong>：这是竞品普遍缺失、而桌面端天然有优势（常驻后台、系统通知、锁屏可见）的位置。手机课表做不到「它在电脑上也看着你」。</p>
+<hr />
+<h3 id="主线-2-从-课表-变成-桌面生活的一部分-常驻小组件">主线 2 · 从「课表」变成「桌面生活的一部分」—— 常驻小组件</h3>
+<p><strong>现状形态</strong>：软件是一个需要被打开的窗口。不打开，它和一块石头没区别。</p>
+<p><strong>应该长成什么样</strong>：</p>
+<ul><li>下一节课（课程名 + 时间 + 教室 + 还有多久开始）</li></ul>
+<ul><li>今天还没完成的事（2 件）</li></ul>
+<ul><li>最近的一个考试（还剩几天）</li></ul>
+<ul><li><strong>桌面小组件 / 侧边卡片</strong>。贴在桌面角落，半透明毛玻璃，固定三行：</li></ul>
+<ul><li><strong>可自定义</strong>：三行内容换成什么由用户定；尺寸可缩放；可贴可浮；可自动隐藏（鼠标靠近才显形）。</li></ul>
+<ul><li><strong>点一下就展开</strong>：点击展开成完整课程表，而不是打开一个大窗口。</li></ul>
+<ul><li><strong>收起状态也要有信息量</strong>：最小化时只留「下一节 15:00 高数」一行字。</li></ul>
+<p><strong>形态要点</strong>：这个小组件才是「产品宪法」的兑现物 —— 手机锁屏组件做不到「它在电脑上也看着你」。它也是软件「常驻桌面的存在感」的最终答案。</p>
+<p><strong>注意</strong>：这个形态对性能有要求（不能吃 CPU、不能抢焦点、不能影响开机速度），所以要在实现上认真对待；但它的收益也最大。</p>
+<hr />
+<h3 id="主线-3-从-一次导入-变成-持续跟上-记忆与自动化">主线 3 · 从「一次导入」变成「持续跟上」—— 记忆与自动化</h3>
+<p><strong>现状形态</strong>：导入一次课表就用一年。下学期了，重新导一次。</p>
+<p><strong>应该长成什么样</strong>：</p>
+<ol><li><strong>新学期一键开档</strong>。检测到日期跨过学期边界时，问一句「要开始新学期了吗？」，然后：归档旧学期的数据、新学期从模板开始、上学期的完成率还给用户看一眼。这是<strong>学生每年都要经历一次</strong>的场景，做好了就是年度口碑。</li></ol>
+<ol><li><strong>跨学期统计</strong>。上学期上了多少节课、待办完成率多少、哪天开始拖延。这些数据用户自己不会算，但我们能算，而且能画成好看的小图表。</li></ol>
+<ol><li><strong>考试安排粘贴解析</strong>。教务系统考试安排页的文本 → 一键生成多场考试（含时间、考场、座位号）。这是「导入成功率」这条已验证卖点在考试场景的复刻 —— 复用同一套文本解析骨架，边际成本低、用户感知强。</li></ol>
+<ol><li><strong>全局热键快速记待办</strong>。任何软件里按一下热键弹一个小输入框，「明天下午三点交数据结构作业」，回车就进清单。<strong>捕捉成本越低，待办越会被用</strong> —— 待办类软件的核心竞争力从来是录入速度，不是功能列表。</li></ol>
+<ol><li><strong>单词本 2.0</strong>。导入 ETS 词书、按艾宾浩斯节奏提醒复习、保留查词历史。这一块属于「学习辅助」而非「课表」，但它是用户每天会打开的理由。</li></ol>
+<p><strong>形态要点</strong>：所有自动化都要<strong>先给预览再确认</strong>。扫出 12 场考试，摆在一张表里让用户勾掉 3 场错的，确认后才写进数据。直接改数据的自动化会毁掉用户对工具的信任。</p>
+<hr />
+<h3 id="主线-4-从-装得上-变成-传得开-分发与信任">主线 4 · 从「装得上」变成「传得开」—— 分发与信任</h3>
+<p><strong>现状形态</strong>：东西做好了，但还在本机。</p>
+<p><strong>应该长成什么样</strong>：</p>
+<ol><li><strong>开源 / 公开仓库</strong>。至少 README + 截图 + Release 到 GitHub。调研里所有独立开发者都卡在同一个问题上：「怎么宣传出去真的好难」。开源 + 少量 README 成本，是性价比最高的渠道。</li></ol>
+<ol><li><strong>一手体验素材</strong>。每个版本做一段 15 秒短视频，主打「10 秒出课表」。毛玻璃 UI 天然适合视频展示。</li></ol>
+<ol><li><strong>校园社群直供</strong>。收集各校教务系统的粘贴文本样例 —— 这是<strong>让更多同校同学用得顺</strong>的最直接办法，也是社区路线的天然内容。</li></ol>
+<ol><li><strong>卸载要干净</strong>。不留残留、不弹挽留问卷、设置页里明确说明数据在哪。信任一旦因为「卸载不干净」崩掉，口碑就没了。</li></ol>
+<ol><li><strong>包体继续瘦身</strong>。行业数据显示臃肿是差评的直接来源。目标：让用户不觉得「装了个大东西」。</li></ol>
+<p><strong>形态要点</strong>：这���条不是功能，是<strong>长期能不能活</strong>的事。可以放到后面做，但不能不做。</p>
+<hr />
+<h2 id="三-几条贯穿始终的原则">三、几条贯穿始终的原则</h2>
+<h3 id="1-ai-只干脏活-不做陪聊">1. 「AI 只干脏活」，不做陪聊</h3>
+<p>调研结论很清楚：学生接受「AI 帮我转换/整理」，对「AI 陪聊」无感，滴答清单把 AI 助手当付费点而非体验核心。</p>
+<p>所以 AI 的位置是明确的：<strong>拍板书 → 待办</strong>、<strong>截图 → 课表</strong>、<strong>教务文本 → 考试</strong>。统一形态是「识别 → 结构化 → 本地预览 → 用户确认」，<strong>永远有一个预览确认环节</strong>，绝不让 AI 直接改用户的数据。</p>
+<h3 id="2-每一项新功能都要有-落地形态-的问题清单">2. 每一项新功能都要有「落地形态」的问题清单</h3>
+<p>开发前先回答：</p>
+<ul><li>用户在<strong>哪个界面</strong>看到它？</li></ul>
+<ul><li>它在<strong>什么时刻</strong>被触发（打开软件时 / 每天某个点 / 需要用户主动做）？</li></ul>
+<ul><li>它<strong>长什么样</strong>（一行字？一张卡？一条通知？）？</li></ul>
+<ul><li>它<strong>失败时</strong>用户看到什么？</li></ul>
+<p>答不上来的功能，先别做。</p>
+<h3 id="3-明确不做的事-和调研结论保持一致">3. 明确不做的事（和调研结论保持一致）</h3>
+<p>广告 / 强制账号 / 校园社交资讯 / 订阅墙锁核心功能 / 大而全的笔记系统（Notion 已经够好）/ 任何形式的 AI 聊天窗。</p>
+<h3 id="4-默认值要够好">4. 默认值要够好</h3>
+<p>多数人装一次就不动了。默认主题跟随系统、默认提醒考前一天、默认导入格式选成功率最高的那个 —— 好的默认值比十项设置更值钱。</p>
+<h3 id="5-桌面是主战场">5. 桌面是主战场</h3>
+<p>不要把手机课表的 UI 搬到电脑上。要做<strong>只在电脑上才成立</strong>的东西：常驻桌面、系统通知、系统日历、锁屏可见。这是 Windows 桌面应用的独占优势。</p>
+<hr />
+<h2 id="四-形态优先级一览">四、形态优先级一览</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">优先级</th><th style="text-align:left">功能形态</th><th style="text-align:left">用户第一次感受到它的时刻</th></tr></thead><tbody><tr><td style="text-align:left">P0</td><td style="text-align:left">课前提醒（系统通知）</td><td style="text-align:left">上课前 15 分钟，手机/桌面安静地弹一下</td></tr><tr><td style="text-align:left">P0</td><td style="text-align:left">考试提醒（多档）</td><td style="text-align:left">看到「还有 3 天就要考试了」的横幅</td></tr><tr><td style="text-align:left">P0</td><td style="text-align:left">开机自启 + 托盘徽标</td><td style="text-align:left">开机后不用点开也知道今天有事</td></tr><tr><td style="text-align:left">P1</td><td style="text-align:left">桌面常驻小组件</td><td style="text-align:left">桌面角落一直显示「下一节 15:00 高数」</td></tr><tr><td style="text-align:left">P1</td><td style="text-align:left">免打扰时段 / 考试周静音</td><td style="text-align:left">晚上不会被吵到，但早上准时被叫醒</td></tr><tr><td style="text-align:left">P1</td><td style="text-align:left">待办截止提醒</td><td style="text-align:left">到点了弹出「今天要交的东西还没做」</td></tr><tr><td style="text-align:left">P1</td><td style="text-align:left">考试安排粘贴解析</td><td style="text-align:left">教务页面 Ctrl+A 复制，一次粘贴出 8 场考试</td></tr><tr><td style="text-align:left">P2</td><td style="text-align:left">新学期一键开档 + 归档</td><td style="text-align:left">开学第一周打开软件，它问了一句</td></tr><tr><td style="text-align:left">P2</td><td style="text-align:left">全局热键快速记待办</td><td style="text-align:left">在任何软件里按 Alt+S，三秒记完</td></tr><tr><td style="text-align:left">P2</td><td style="text-align:left">跨学期统计</td><td style="text-align:left">学期末看到「这学期你上了 384 节课，完成率 76%」</td></tr><tr><td style="text-align:left">P2</td><td style="text-align:left">单词本复习提醒</td><td style="text-align:left">到点提醒背 20 个词</td></tr><tr><td style="text-align:left">P3</td><td style="text-align:left">自动备份与回滚</td><td style="text-align:left">数据出问题前就知道有救</td></tr><tr><td style="text-align:left">P3</td><td style="text-align:left">主题皮肤包（一次性买断）</td><td style="text-align:left">想换个风格时</td></tr><tr><td style="text-align:left">P3</td><td style="text-align:left">GitHub 开源 + 短视频分发</td><td style="text-align:left">被别人搜到</td></tr></tbody></table></div>
+<hr />
+<h2 id="五-一句话总结">五、一句话总结</h2>
+<blockquote><p><strong>课表是入口，提醒是日常，桌面是阵地，记忆是留人。</strong>  我们已经把入口做得不错（多格式导入、纯本地、无广告）。 接下来要做的是让用户<strong>每天都会想起它</strong> —— 这靠提醒和常驻，不靠再加功能。</p></blockquote>
+<footer>由 <code>tools/build_docs_html.py</code> 从 Markdown 自动生成 · 源码为准</footer>
+</main>
+</body>
+</html>

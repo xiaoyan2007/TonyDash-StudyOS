@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>大学生学习软件调研报告 · TonyDash 学习终端</title>
+<style>
+:root {
+  --bg: #f6f8fc;
+  --panel: #ffffff;
+  --ink: #1b1d22;
+  --ink-soft: #55595f;
+  --ink-faint: #8a8f98;
+  --line: #e3e7ef;
+  --accent: #0a6cff;
+  --accent-soft: #e8f1ff;
+  --code-bg: #f2f4f8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161c;
+    --panel: #1b1e26;
+    --ink: #e8eaf0;
+    --ink-soft: #a8adb8;
+    --ink-faint: #767c88;
+    --line: #2a2f3a;
+    --accent: #5aa2ff;
+    --accent-soft: #1d2b42;
+    --code-bg: #232833;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.75 -apple-system, "Segoe UI", "Microsoft YaHei UI",
+        "PingFang SC", "Hiragino Sans GB", sans-serif;
+}
+.wrap { max-width: 960px; margin: 0 auto; padding: 40px 24px 96px; }
+header.top {
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  padding: 18px 24px;
+  position: sticky; top: 0; z-index: 10;
+}
+header.top .inner {
+  max-width: 960px; margin: 0 auto;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+header.top .brand { font-weight: 700; letter-spacing: .2px; }
+header.top nav { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+header.top nav a {
+  color: var(--ink-soft); text-decoration: none; font-size: 14px;
+  padding: 6px 10px; border-radius: 8px;
+}
+header.top nav a:hover { background: var(--accent-soft); color: var(--accent); }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.8em 0 .6em; }
+h1 { font-size: 1.9em; margin-top: .2em; }
+h2 {
+  font-size: 1.35em; padding-bottom: .3em;
+  border-bottom: 1px solid var(--line);
+}
+h3 { font-size: 1.1em; }
+p { margin: .9em 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 1.4em; }
+li { margin: .35em 0; }
+code {
+  background: var(--code-bg); padding: .12em .4em;
+  border-radius: 5px; font-size: .88em;
+  font-family: "Cascadia Mono", Consolas, monospace;
+}
+pre {
+  background: var(--code-bg); border: 1px solid var(--line);
+  border-radius: 10px; padding: 14px 16px; overflow-x: auto;
+}
+pre code { background: none; padding: 0; font-size: .86em; line-height: 1.6; }
+blockquote {
+  margin: 1em 0; padding: .6em 1em;
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft); border-radius: 0 8px 8px 0;
+}
+blockquote p { margin: .2em 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+.table-wrap { overflow-x: auto; margin: 1.2em 0; }
+table {
+  border-collapse: collapse; width: 100%; font-size: .94em;
+  background: var(--panel);
+}
+th, td {
+  border: 1px solid var(--line); padding: 8px 11px;
+  text-align: left; vertical-align: top;
+}
+th { background: var(--accent-soft); font-weight: 600; }
+tr:nth-child(even) td { background: color-mix(in srgb, var(--bg) 55%, transparent); }
+img { max-width: 100%; border-radius: 8px; }
+.meta { color: var(--ink-faint); font-size: 14px; margin-top: 8px; }
+.card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 18px 20px; margin: 14px 0;
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; background: var(--accent-soft);
+  color: var(--accent);
+}
+.tag-missing { background: #fff1e6; color: #b45309; }
+.tag-have { background: #e8f7ee; color: #147a43; }
+@media (prefers-color-scheme: dark) {
+  .tag-missing { background: #3a2a17; color: #f0b259; }
+  .tag-have { background: #16351f; color: #4ade80; }
+}
+.nav-toc {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px 18px; margin: 18px 0 26px;
+}
+.chk { display: grid; gap: 10px; }
+.chk-item {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 13px 16px;
+}
+.chk-item h4 {
+  margin: 0 0 5px; font-size: 1em;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.chk-item p { margin: .2em 0 0; color: var(--ink-soft); font-size: 14px; }
+.chk-item ul { margin: .4em 0 0; font-size: 14px; }
+.st {
+  font-size: 12px; font-weight: 600; padding: 2px 9px;
+  border-radius: 999px; white-space: nowrap;
+}
+.st-have { background: #e8f7ee; color: #147a43; }
+.st-part { background: #fff4e0; color: #9a5b00; }
+.st-no   { background: #fdecec; color: #a4262c; }
+.st-skip { background: #eceff4; color: #5b6472; }
+.idea {
+  background: var(--panel); border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 12px 0;
+}
+.idea h4 { margin: 0 0 6px; font-size: 1.02em; }
+.idea p { margin: .3em 0; color: var(--ink-soft); }
+.idea .shape { color: var(--ink); }
+.kv { color: var(--ink-faint); font-size: 13px; }
+@media (prefers-color-scheme: dark) {
+  .st-have { background: #16351f; color: #4ade80; }
+  .st-part { background: #3a2f17; color: #f0b259; }
+  .st-no   { background: #3d1f21; color: #fca5a5; }
+  .st-skip { background: #262b33; color: #9aa3b0; }
+}
+.nav-toc summary { cursor: pointer; font-weight: 600; }
+.nav-toc ol { margin: .6em 0 0; }
+footer {
+  margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
+  color: var(--ink-faint); font-size: 14px;
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="inner">
+  <span class="brand">TonyDash 学习终端</span>
+  <nav><a href="index.html">首页</a><a href="settings-checklist.html">设置页清单</a><a href="next-steps.html">后续开发思路</a><a href="roadmap-2026-11.html">现状与计划</a><a href="research-2026-11.html" aria-current="page">竞品调研</a><a href="audit-2026-12.html">审计报告</a><a href="readme.html">README</a><a href="success.html">发布手册</a></nav>
+</div></header>
+<main class="wrap">
+<details class="nav-toc"><summary>本页目录</summary><ol><li><a href="#一-大学生的核心需求">一、大学生的核心需求</a></li><li><a href="#二-现有软件的集中痛点">二、现有软件的集中痛点</a></li><li><a href="#三-桌面端-vs-手机端-一体化是否空白">三、桌面端 vs 手机端：一体化是否空白</a></li><li><a href="#四-独立开发者案例与-ai-接受度">四、独立开发者案例与 AI 接受度</a></li><li><a href="#综合判断">综合判断</a></li><li><a href="#参考来源">参考来源</a></li></ol></details><h1 id="大学生学习辅助软件调研报告">大学生学习辅助软件调研报告</h1>
+<blockquote><p>调研时间：2026-11-06。知乎/小红书/贴吧/Reddit 本次抓取受限（登录墙/反爬），证据以 App Store 结构化评分数据（iTunes API 真实抓取）、官方产品页与开源仓库为主；所有数字均为可复核的实时抓取值。</p></blockquote>
+<h2 id="一-大学生的核心需求">一、大学生的核心需求</h2>
+<ol><li><strong>课表是第一入口，"一键导入"决定生死</strong>。WakeUp 官网主打适配 1800+ 高校教务系统（https://www.wakeup.fun/）；超级课程表 App Store 更新日志称"累计支持 3618 所大学自动导入课程表、2443 所高校一键导入考试时间"（https://apps.apple.com/cn/app/id573868981）；开源新秀嘎嘎课程表覆盖 1542 所高校并强调"账号与密码始终只留在你的设备上"（https://shuakami.github.io/timetable/）。</li></ol>
+<ol><li><strong>考试倒计时/官方考试时间同步是第二刚需</strong>：超级课程表把"官方考试计划提醒"作为核心卖点，课程表 ClassTable 的核心功能列表第 3 条即"考试倒数日"（https://apps.apple.com/cn/app/id508576429）。</li></ol>
+<ol><li><strong>待办+番茄钟+习惯三合一</strong>：番茄ToDo（iOS 94.2 万评分，4.91/5）以"待办列表+番茄工作法+学霸模式强制锁机"为核心（https://www.fqtodo.cn/）；小日常（55.2 万评分）做习惯打卡+待办+番茄钟（https://apps.apple.com/cn/app/id1263789061）。</li></ol>
+<ol><li><strong>专注/防手机沉迷是高频痛点</strong>：Forest 以"种树"游戏化专注（25.9 万评分，4.84/5，https://apps.apple.com/cn/app/id866450515）；番茄ToDo 直接以"拒绝低头族"自我定位。</li></ol>
+<ol><li><strong>笔记/个人系统需求由 Notion 承接</strong>：Notion 学生场景=planner+笔记+项目模板一站式，教育版凭校园邮箱免费（https://www.notion.com/product/notion-for-education）。</li></ol>
+<ol><li><strong>低门槛极受欢迎</strong>：ClassTable"无需注册，即开即用"获 4.80/5（1.18 万评分）；需要登录、内容分级 17+ 的超级课程表仅 2.92/5（https://apps.apple.com/cn/app/id508576429）。</li></ol>
+<h2 id="二-现有软件的集中痛点">二、现有软件的集中痛点</h2>
+<ol><li><strong>老牌课表 App 口碑塌方（App Store 实测评分）</strong>：超级课程表 iOS 2.92/5（15,031 评）、WakeUp课程表 iOS 仅 1.69/5（2,830 评）；对比极简新秀小律课程表 4.96/5、ClassTable 4.80/5（来源同上，iTunes API 抓取）。</li></ol>
+<ol><li><strong>广告与收费成为新竞品的获客武器</strong>：小律课程表在 App Store 描述里直接写"受够了其他课程表App的广告和收费"（https://apps.apple.com/cn/app/id6758077325）；星课程表标榜"无广好用"，但也坦承免费版"活动海报每天最多展示"——免费+品牌海报是行业折中（https://starschedule.xingqingchuang.com/）。</li></ol>
+<ol><li><strong>订阅墙限制核心功能</strong>：滴答清单免费版限 9 清单/99 任务/习惯 5 个/提醒 2 个，Premium ¥139/年，AI 助手锁在会员内（https://www.dida365.com/about/upgrade）；Forest Plus 订阅会员（见上）。</li></ol>
+<ol><li><strong>臃肿</strong>：超级课程表 iOS 包体 203MB 且含社区内容（分级 17+），番茄ToDo 201MB；WakeUp 以"占用空间不足同类 App 的三分之一、秒级启动"作卖点，反证同类臃肿（https://apps.apple.com/cn/app/id1553402284）。</li></ol>
+<ol><li><strong>账号与隐私焦虑</strong>：超级课程表需注册登录；嘎嘎课程表以"教务账号只留在本机、本地解析、预览后导入"为 privacy 卖点（https://shuakami.github.io/timetable/）。</li></ol>
+<ol><li><strong>AI 鸡肋之忧</strong>：超级课程表官方自嘲 AI 生成倒计时"有没有用你们说了算"；行业共识正在转向"AI 干脏活"：嘎嘎课程表的 AI 转换走"Prompt→JSON→本地解析→人工预览"路线，而非对话式 AI。</li></ol>
+<h2 id="三-桌面端-vs-手机端-一体化是否空白">三、桌面端 vs 手机端：一体化是否空白</h2>
+<ol><li><strong>课表 App 全部不下桌面</strong>：WakeUp（iOS/Android/鸿蒙 NEXT）、超级课程表、小律均无 Windows 版；番茄ToDo PC 端只有"计时助手"，无课表/待办管理（https://www.fqtodo.cn/）。</li></ol>
+<ol><li><strong>Windows 课表软件存在但定位"教室大屏"</strong>：ClassIsland（开源，班级多媒体屏，组件/插件生态，HelloGitHub 推荐，https://www.classisland.tech/）、奶酪课程表 CheeseSchedule（Tauri，"为 Windows 大屏打造的侧边课表"，https://github.com/xwzkj/CheeseSchedule）——面向学生个人的桌面课表+考试+待办一体化没有成熟商业产品。</li></ol>
+<ol><li><strong>UWP 时代遗产凋零</strong>：微软商店内无活跃的大学课表应用。</li></ol>
+<ol><li><strong>"写进系统日历"是跨端通行解法</strong>：嘎嘎课程表把课表写入系统日历（"不驻后台"），zju-ical-py 把课表/考试转成 iCal 覆盖 9 个平台（https://github.com/Xecades/zju-ical-py）——桌面端可复用此思路接入 Windows 通知与锁屏。</li></ol>
+<ol><li><strong>桌面场景真实存在</strong>：大学生写作业、上网课、备考都在笔记本前；"下一节课+今日待办+考试倒计时"常驻桌面是手机锁屏小组件做不到的（通知易被淹没）。</li></ol>
+<ol><li><strong>一体化已有验证苗头</strong>：GitHub 上 Sked 自述"集日程、课程表、待办、Agent 为一体"（https://github.com/Mashiro0619/Sked），说明一体化方向有开发者下注，但尚无 Windows 端赢家。</li></ol>
+<h2 id="四-独立开发者案例与-ai-接受度">四、独立开发者案例与 AI 接受度</h2>
+<ol><li><strong>免费无广告+开源社区</strong>：嘎嘎课程表（GPL-3.0）、ShiGuangSchedule（"开源、无广告、极简"，https://github.com/XingHeYuZhuan/shiguangschedule）、ClassIsland 靠 GitHub 口碑与插件生态成长。</li></ol>
+<ol><li><strong>免费+订阅会员</strong>：Forest Plus、小日常 VIP、滴答清单 ¥139/年——可行但需大用户基数，学生付费意愿有限。</li></ol>
+<ol><li><strong>学生期免费、锁定长期用户</strong>：Notion 教育版免费（校园邮箱年检），赌的是毕业转团队付费（https://www.notion.com/product/notion-for-education）。</li></ol>
+<ol><li><strong>冷启动之难是独立开发者共性</strong>：小律课程表（4.96 分、2923 评）开发者更新日志自嘲"想要宣传出去真的好难好难 -_-"（https://apps.apple.com/cn/app/id6758077325）。</li></ol>
+<ol><li><strong>OCR 类 AI 接受度高、已成标配</strong>：嘎嘎"随手拍板书→自动生成带截止时间的作业待办"；超级课程表 OCR 导入课表；多格式导入（教务/Excel/CSV/ICS）已是行业标准。</li></ol>
+<ol><li><strong>对话式 AI 谨慎</strong>：滴答把 AI 助手当付费点而非体验核心；超级课程表 AI 功能被官方自己打问号——学生接受"AI 帮我转换/整理"，对"AI 陪聊"无感。</li></ol>
+<h2 id="综合判断">综合判断</h2>
+<ol><li><strong>空白点确认</strong>：Windows 桌面"课表+考试倒计时+待办"一体化无成熟竞品——课表 App 不上桌面、桌面工具（滴答/ClassIsland）不懂课表或定位教室大屏。</li></ol>
+<ol><li><strong>第一优先级</strong>：把已有的多格式导入（OCR/Excel/CSV/PDF/粘贴文本）打磨到"10 秒出课表"，这是 WakeUp"10 秒拥有专属课表"验证过的第一卖点；导入成功率=口碑。</li></ol>
+<ol><li><strong>产品宪法</strong>：无账号、纯本地、无广告、秒启动、小体积——直接回应超级课程表（2.9 分）与 WakeUp（1.7 分）的塌方原因，也是嘎嘎课程表隐私卖点的桌面版。</li></ol>
+<ol><li><strong>做桌面专属体验</strong>：常驻桌面的"下一节课+今日待办+考试倒计时"毛玻璃卡片与全屏时间页，而非把手机课表 UI 照搬到电脑。</li></ol>
+<ol><li><strong>接入系统生态</strong>：支持导出 iCal/同步 Windows 日历与通知（学 zju-ical-py、嘎嘎），让课表出现在锁屏与系统提醒里。</li></ol>
+<ol><li><strong>商业模式</strong>：核心功能永久免费，可选"一次性买断 Pro/爱发电捐赠"，拒绝订阅制与广告；学生期免费换口碑（Notion 路径）也成立。</li></ol>
+<ol><li><strong>AI 只干脏活</strong>：OCR、粘贴文本智能解析、PDF 考试安排一键转倒计时+待办；不做 AI 陪聊/生成类鸡肋功能。</li></ol>
+<ol><li><strong>避免清单</strong>：广告、强制账号、校园社交/资讯模块、订阅墙锁核心功能、功能臃肿拖慢启动；同时接受"宣传很难"的现实，优先经营 GitHub/少数派/校园社群等低成本渠道。</li></ol>
+<h2 id="参考来源">参考来源</h2>
+<ul><li>App Store（iTunes Search API 实时抓取）：超级课程表 id573868981；WakeUp课程表 id1553402284；小律课程表 id6758077325；课程表 ClassTable id508576429；番茄ToDo id1242689729；Forest id866450515；滴答清单 id626144601；小日常 id1263789061</li></ul>
+<ul><li>https://www.wakeup.fun/ ；https://www.fqtodo.cn/ ；https://www.dida365.com/about/upgrade ；https://www.notion.com/product/notion-for-education</li></ul>
+<ul><li>https://www.classisland.tech/ ；https://shuakami.github.io/timetable/ ；https://starschedule.xingqingchuang.com/</li></ul>
+<ul><li>https://github.com/XingHeYuZhuan/shiguangschedule ；https://github.com/xwzkj/CheeseSchedule ；https://github.com/Xecades/zju-ical-py ；https://github.com/Mashiro0619/Sked</li></ul>
+<footer>由 <code>tools/build_docs_html.py</code> 从 Markdown 自动生成 · 源码为准</footer>
+</main>
+</body>
+</html>

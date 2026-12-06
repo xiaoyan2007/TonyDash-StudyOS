@@ -82,6 +82,10 @@ class AppButton(QPushButton):
         self.icon_name = icon
         self.kind = kind
         self.size_name = size
+        # 图标实际像素大小；None 表示按 size_name 推算。
+        # emoji 图标默认会放大 1.5 倍（icon 档位就是 27px），
+        # 个别场景（标题栏主题按钮）需要显式压小。
+        self.icon_size: int | None = None
         self._hover = False
         self._down = False
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -95,6 +99,9 @@ class AppButton(QPushButton):
         return {"sm": 30, "md": 36, "lg": 40, "icon": 30}.get(self.size_name, 36)
 
     def _icon_px(self) -> int:
+        override = getattr(self, "icon_size", None)
+        if override:
+            return max(8, int(override))
         base = {"sm": 13, "md": 15, "lg": 16, "icon": 18}.get(self.size_name, 15)
         # emoji 字形自带边距且比字号更宽，放大一档才看得清楚
         if self.icon_name in theme.EMOJIS:

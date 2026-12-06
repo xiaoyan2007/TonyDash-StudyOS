@@ -46,7 +46,14 @@ class GuiTest(unittest.TestCase):
         self.win._refresh_pages()
 
     def tearDown(self):
+        # 关窗**不等于**销毁：主窗口对象还在，控件树会一轮轮累积
+        # （实测 868 → 1036 → 1202 …），后面的性能用例就变成在测一棵巨树。
         self.win.close()
+        self.win.deleteLater()
+        self.app.processEvents()
+        from PySide6.QtCore import QCoreApplication, QEvent
+
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         self.app.processEvents()
 
     def test_pages_render(self):
@@ -394,6 +401,12 @@ class GuiTest(unittest.TestCase):
         self.assertFalse(win.data.tasks)
         self.assertEqual(len(win.data.periods), 12)
         win.close()
+        win.deleteLater()
+        self.app.processEvents()
+        from PySide6.QtCore import QCoreApplication, QEvent
+
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.app.processEvents()
 
     def test_long_task_title_elides(self):
         from campus_planner import widgets
@@ -477,6 +490,12 @@ class GuiTest(unittest.TestCase):
         self.assertTrue(win.data.settings.onboarded)
         self.assertIsNone(win._coach)
         win.close()
+        win.deleteLater()
+        self.app.processEvents()
+        from PySide6.QtCore import QCoreApplication, QEvent
+
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.app.processEvents()
 
     def test_home_checklist_tracks_progress(self):
         self.win.go(0)

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>文档中心 · TonyDash 学习终端</title>
+<style>
+:root {
+  --bg: #f6f8fc;
+  --panel: #ffffff;
+  --ink: #1b1d22;
+  --ink-soft: #55595f;
+  --ink-faint: #8a8f98;
+  --line: #e3e7ef;
+  --accent: #0a6cff;
+  --accent-soft: #e8f1ff;
+  --code-bg: #f2f4f8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161c;
+    --panel: #1b1e26;
+    --ink: #e8eaf0;
+    --ink-soft: #a8adb8;
+    --ink-faint: #767c88;
+    --line: #2a2f3a;
+    --accent: #5aa2ff;
+    --accent-soft: #1d2b42;
+    --code-bg: #232833;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.75 -apple-system, "Segoe UI", "Microsoft YaHei UI",
+        "PingFang SC", "Hiragino Sans GB", sans-serif;
+}
+.wrap { max-width: 960px; margin: 0 auto; padding: 40px 24px 96px; }
+header.top {
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  padding: 18px 24px;
+  position: sticky; top: 0; z-index: 10;
+}
+header.top .inner {
+  max-width: 960px; margin: 0 auto;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+header.top .brand { font-weight: 700; letter-spacing: .2px; }
+header.top nav { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+header.top nav a {
+  color: var(--ink-soft); text-decoration: none; font-size: 14px;
+  padding: 6px 10px; border-radius: 8px;
+}
+header.top nav a:hover { background: var(--accent-soft); color: var(--accent); }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.8em 0 .6em; }
+h1 { font-size: 1.9em; margin-top: .2em; }
+h2 {
+  font-size: 1.35em; padding-bottom: .3em;
+  border-bottom: 1px solid var(--line);
+}
+h3 { font-size: 1.1em; }
+p { margin: .9em 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 1.4em; }
+li { margin: .35em 0; }
+code {
+  background: var(--code-bg); padding: .12em .4em;
+  border-radius: 5px; font-size: .88em;
+  font-family: "Cascadia Mono", Consolas, monospace;
+}
+pre {
+  background: var(--code-bg); border: 1px solid var(--line);
+  border-radius: 10px; padding: 14px 16px; overflow-x: auto;
+}
+pre code { background: none; padding: 0; font-size: .86em; line-height: 1.6; }
+blockquote {
+  margin: 1em 0; padding: .6em 1em;
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft); border-radius: 0 8px 8px 0;
+}
+blockquote p { margin: .2em 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+.table-wrap { overflow-x: auto; margin: 1.2em 0; }
+table {
+  border-collapse: collapse; width: 100%; font-size: .94em;
+  background: var(--panel);
+}
+th, td {
+  border: 1px solid var(--line); padding: 8px 11px;
+  text-align: left; vertical-align: top;
+}
+th { background: var(--accent-soft); font-weight: 600; }
+tr:nth-child(even) td { background: color-mix(in srgb, var(--bg) 55%, transparent); }
+img { max-width: 100%; border-radius: 8px; }
+.meta { color: var(--ink-faint); font-size: 14px; margin-top: 8px; }
+.card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 18px 20px; margin: 14px 0;
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; background: var(--accent-soft);
+  color: var(--accent);
+}
+.tag-missing { background: #fff1e6; color: #b45309; }
+.tag-have { background: #e8f7ee; color: #147a43; }
+@media (prefers-color-scheme: dark) {
+  .tag-missing { background: #3a2a17; color: #f0b259; }
+  .tag-have { background: #16351f; color: #4ade80; }
+}
+.nav-toc {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px 18px; margin: 18px 0 26px;
+}
+.chk { display: grid; gap: 10px; }
+.chk-item {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 13px 16px;
+}
+.chk-item h4 {
+  margin: 0 0 5px; font-size: 1em;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.chk-item p { margin: .2em 0 0; color: var(--ink-soft); font-size: 14px; }
+.chk-item ul { margin: .4em 0 0; font-size: 14px; }
+.st {
+  font-size: 12px; font-weight: 600; padding: 2px 9px;
+  border-radius: 999px; white-space: nowrap;
+}
+.st-have { background: #e8f7ee; color: #147a43; }
+.st-part { background: #fff4e0; color: #9a5b00; }
+.st-no   { background: #fdecec; color: #a4262c; }
+.st-skip { background: #eceff4; color: #5b6472; }
+.idea {
+  background: var(--panel); border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 12px 0;
+}
+.idea h4 { margin: 0 0 6px; font-size: 1.02em; }
+.idea p { margin: .3em 0; color: var(--ink-soft); }
+.idea .shape { color: var(--ink); }
+.kv { color: var(--ink-faint); font-size: 13px; }
+@media (prefers-color-scheme: dark) {
+  .st-have { background: #16351f; color: #4ade80; }
+  .st-part { background: #3a2f17; color: #f0b259; }
+  .st-no   { background: #3d1f21; color: #fca5a5; }
+  .st-skip { background: #262b33; color: #9aa3b0; }
+}
+.nav-toc summary { cursor: pointer; font-weight: 600; }
+.nav-toc ol { margin: .6em 0 0; }
+footer {
+  margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
+  color: var(--ink-faint); font-size: 14px;
+}
+
+.tiles { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.tile {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 14px; padding: 20px 22px; text-decoration: none;
+  color: inherit; display: block; transition: .15s;
+}
+.tile:hover { border-color: var(--accent); transform: translateY(-2px); }
+.tile h3 { margin: 0 0 6px; font-size: 1.08em; }
+.tile p { margin: 0; color: var(--ink-soft); font-size: 14px; }
+.toc-h { font-size: 13px; letter-spacing: .08em; text-transform: uppercase;
+         color: var(--ink-faint); margin: 26px 0 10px; }
+</style>
+</head>
+<body>
+<header class="top"><div class="inner">
+  <span class="brand">TonyDash 学习终端</span>
+  <nav><a href="index.html" aria-current="page">首页</a><a href="settings-checklist.html">设置页清单</a><a href="next-steps.html">后续开发思路</a><a href="roadmap-2026-11.html">现状与计划</a><a href="research-2026-11.html">竞品调研</a><a href="audit-2026-12.html">审计报告</a><a href="readme.html">README</a><a href="success.html">发布手册</a></nav>
+</div></header>
+<main class="wrap">
+
+<h1>TonyDash 学习终端 · 文档中心</h1>
+<p class="meta">全部内容由仓库 Markdown 自动渲染，方便直接阅读与分享。</p>
+<div class="toc-h">文档</div>
+<div class="tiles"><a class="tile" href="settings-checklist.html"><h3>学习软件设置页内容清单</h3><p>docs/settings-checklist.md</p></a><a class="tile" href="next-steps.html"><h3>后续开发思路：功能形态与体验</h3><p>docs/next-steps-ideas.md</p></a><a class="tile" href="roadmap-2026-11.html"><h3>现状报告与未来开发计划</h3><p>docs/roadmap-2026-11.md</p></a><a class="tile" href="research-2026-11.html"><h3>大学生学习软件调研报告</h3><p>docs/research-2026-11.md</p></a><a class="tile" href="audit-2026-12.html"><h3>全量代码审计报告</h3><p>docs/audit-2026-12.md</p></a><a class="tile" href="readme.html"><h3>项目说明</h3><p>README.md</p></a><a class="tile" href="success.html"><h3>发布手册</h3><p>success.md</p></a></div>
+
+<footer>由 <code>tools/build_docs_html.py</code> 从 Markdown 自动生成 · 源码为准</footer>
+</main>
+</body>
+</html>

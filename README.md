@@ -220,7 +220,7 @@ backup/                     改动前快照（不参与上传）
 ```bat
 py -m unittest discover -s tests -v
 ```
-当前共 **217 项测试**（39 核心 + 6 待办 / 日志 + 33 GUI + 2 数据沙箱守卫 + 137 回归用例），全部离屏运行，无需真实显示器。回归用例在 `tests/test_regression_*.py`，逐条钉住已修过的缺陷；另有 `tests/_verify_b14.py` 逐条核对 Beta 1.4 的 9 项需求。
+当前共 **233 项测试**（39 核心 + 6 待办 / 日志 + 33 GUI + 2 数据沙箱守卫 + 137 回归用例），全部离屏运行，无需真实显示器。回归用例在 `tests/test_regression_*.py`，逐条钉住已修过的缺陷；另有 `tests/_verify_b14.py` 逐条核对 Beta 1.4 的 9 项需求。
 
 ```bat
 py tests/preview_app.py     :: 输出 tests/_shots/page_*.png

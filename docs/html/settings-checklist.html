@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>学习软件设置页内容清单 · TonyDash 学习终端</title>
+<style>
+:root {
+  --bg: #f6f8fc;
+  --panel: #ffffff;
+  --ink: #1b1d22;
+  --ink-soft: #55595f;
+  --ink-faint: #8a8f98;
+  --line: #e3e7ef;
+  --accent: #0a6cff;
+  --accent-soft: #e8f1ff;
+  --code-bg: #f2f4f8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161c;
+    --panel: #1b1e26;
+    --ink: #e8eaf0;
+    --ink-soft: #a8adb8;
+    --ink-faint: #767c88;
+    --line: #2a2f3a;
+    --accent: #5aa2ff;
+    --accent-soft: #1d2b42;
+    --code-bg: #232833;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.75 -apple-system, "Segoe UI", "Microsoft YaHei UI",
+        "PingFang SC", "Hiragino Sans GB", sans-serif;
+}
+.wrap { max-width: 960px; margin: 0 auto; padding: 40px 24px 96px; }
+header.top {
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  padding: 18px 24px;
+  position: sticky; top: 0; z-index: 10;
+}
+header.top .inner {
+  max-width: 960px; margin: 0 auto;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+header.top .brand { font-weight: 700; letter-spacing: .2px; }
+header.top nav { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+header.top nav a {
+  color: var(--ink-soft); text-decoration: none; font-size: 14px;
+  padding: 6px 10px; border-radius: 8px;
+}
+header.top nav a:hover { background: var(--accent-soft); color: var(--accent); }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.8em 0 .6em; }
+h1 { font-size: 1.9em; margin-top: .2em; }
+h2 {
+  font-size: 1.35em; padding-bottom: .3em;
+  border-bottom: 1px solid var(--line);
+}
+h3 { font-size: 1.1em; }
+p { margin: .9em 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 1.4em; }
+li { margin: .35em 0; }
+code {
+  background: var(--code-bg); padding: .12em .4em;
+  border-radius: 5px; font-size: .88em;
+  font-family: "Cascadia Mono", Consolas, monospace;
+}
+pre {
+  background: var(--code-bg); border: 1px solid var(--line);
+  border-radius: 10px; padding: 14px 16px; overflow-x: auto;
+}
+pre code { background: none; padding: 0; font-size: .86em; line-height: 1.6; }
+blockquote {
+  margin: 1em 0; padding: .6em 1em;
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft); border-radius: 0 8px 8px 0;
+}
+blockquote p { margin: .2em 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+.table-wrap { overflow-x: auto; margin: 1.2em 0; }
+table {
+  border-collapse: collapse; width: 100%; font-size: .94em;
+  background: var(--panel);
+}
+th, td {
+  border: 1px solid var(--line); padding: 8px 11px;
+  text-align: left; vertical-align: top;
+}
+th { background: var(--accent-soft); font-weight: 600; }
+tr:nth-child(even) td { background: color-mix(in srgb, var(--bg) 55%, transparent); }
+img { max-width: 100%; border-radius: 8px; }
+.meta { color: var(--ink-faint); font-size: 14px; margin-top: 8px; }
+.card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 18px 20px; margin: 14px 0;
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; background: var(--accent-soft);
+  color: var(--accent);
+}
+.tag-missing { background: #fff1e6; color: #b45309; }
+.tag-have { background: #e8f7ee; color: #147a43; }
+@media (prefers-color-scheme: dark) {
+  .tag-missing { background: #3a2a17; color: #f0b259; }
+  .tag-have { background: #16351f; color: #4ade80; }
+}
+.nav-toc {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px 18px; margin: 18px 0 26px;
+}
+.chk { display: grid; gap: 10px; }
+.chk-item {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 13px 16px;
+}
+.chk-item h4 {
+  margin: 0 0 5px; font-size: 1em;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.chk-item p { margin: .2em 0 0; color: var(--ink-soft); font-size: 14px; }
+.chk-item ul { margin: .4em 0 0; font-size: 14px; }
+.st {
+  font-size: 12px; font-weight: 600; padding: 2px 9px;
+  border-radius: 999px; white-space: nowrap;
+}
+.st-have { background: #e8f7ee; color: #147a43; }
+.st-part { background: #fff4e0; color: #9a5b00; }
+.st-no   { background: #fdecec; color: #a4262c; }
+.st-skip { background: #eceff4; color: #5b6472; }
+.idea {
+  background: var(--panel); border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 12px 0;
+}
+.idea h4 { margin: 0 0 6px; font-size: 1.02em; }
+.idea p { margin: .3em 0; color: var(--ink-soft); }
+.idea .shape { color: var(--ink); }
+.kv { color: var(--ink-faint); font-size: 13px; }
+@media (prefers-color-scheme: dark) {
+  .st-have { background: #16351f; color: #4ade80; }
+  .st-part { background: #3a2f17; color: #f0b259; }
+  .st-no   { background: #3d1f21; color: #fca5a5; }
+  .st-skip { background: #262b33; color: #9aa3b0; }
+}
+.nav-toc summary { cursor: pointer; font-weight: 600; }
+.nav-toc ol { margin: .6em 0 0; }
+footer {
+  margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
+  color: var(--ink-faint); font-size: 14px;
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="inner">
+  <span class="brand">TonyDash 学习终端</span>
+  <nav><a href="index.html">首页</a><a href="settings-checklist.html" aria-current="page">设置页清单</a><a href="next-steps.html">后续开发思路</a><a href="roadmap-2026-11.html">现状与计划</a><a href="research-2026-11.html">竞品调研</a><a href="audit-2026-12.html">审计报告</a><a href="readme.html">README</a><a href="success.html">发布手册</a></nav>
+</div></header>
+<main class="wrap">
+<details class="nav-toc"><summary>本页目录</summary><ol><li><a href="#一-总原则">一、总原则</a></li><li><a href="#二-清单">二、清单</a></li><li><a href="#a-组-学期与时间-决定课表怎么排">A 组 · 学期与时间（决定课表怎么排）</a></li><li><a href="#b-组-外观与显示-决定长什么样">B 组 · 外观与显示（决定长什么样）</a></li><li><a href="#c-组-提醒与通知-决定我会不会错过事">C 组 · 提醒与通知（决定我会不会错过事）</a></li><li><a href="#d-组-课表数据-决定我的课怎么进来">D 组 · 课表数据（决定我的课怎么进来）</a></li><li><a href="#e-组-学习工具-决定我能用它做什么">E 组 · 学习工具（决定我能用它做什么）</a></li><li><a href="#f-组-数据与备份-决定我的数据安不安全">F 组 · 数据与备份（决定我的数据安不安全）</a></li><li><a href="#g-组-高级-关于">G 组 · 高级 / 关于</a></li><li><a href="#三-当前设置页的实际形态">三、当前设置页的实际形态</a></li><li><a href="#四-建议的补充顺序">四、建议的补充顺序</a></li><li><a href="#五-三条容易被忽略的细节">五、三条容易被忽略的细节</a></li></ol></details><h1 id="学习软件设置页内容清单">学习软件设置页内容清单</h1>
+<blockquote><p>这份清单回答一个问题：<strong>一个正常的学生向学习软件，它的设置页应该摆些什么？</strong> 每一条都标了当前 TonyDash 的状态（✅ 已有 / 🟡 部分有 / ⛔ 没有），方便对照补齐。 清单按「用户改的是什么」分组，不按界面控件分组。</p></blockquote>
+<h2 id="一-总原则">一、总原则</h2>
+<p>设置页不是「开发者把所有开关堆出来」，而是<strong>用户改完之后能立刻感到不同的东西</strong>。判断一条该不该进设置页，只问一句话：</p>
+<blockquote><p>这个选项改了，用户在<strong>别的界面</strong>会不会看见变化？</p></blockquote>
+<p>会 → 属于设置页。不会 → 属于某个功能自己的局部选项，不该污染设置页。</p>
+<p>另外三条经验：</p>
+<ul><li><strong>90% 的用户只碰前三组</strong>（学期 / 外观 / 提醒），后面的分组应该是「折叠起来的高级项」，别一进来就是一屏滑不完。</li></ul>
+<ul><li><strong>危险的设置要就地解释，不要藏在角落里</strong>。清空数据、退出登录这类操作不该和「玻璃透明度」并排放在同一个网格里。</li></ul>
+<ul><li><strong>设置项要能立刻预览</strong>。改主题应该当场变，改学期周数应该当场看到课表变了，而不是等用户点「保存」。</li></ul>
+<hr />
+<h2 id="二-清单">二、清单</h2>
+<h3 id="a-组-学期与时间-决定课表怎么排">A 组 · 学期与时间（决定课表怎么排）</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">设置项</th><th style="text-align:left">说明</th><th style="text-align:left">当前状态</th></tr></thead><tbody><tr><td style="text-align:left">学期名称</td><td style="text-align:left">如「2026 秋季学期」，用于归档和导出的标题</td><td style="text-align:left">✅ 已有</td></tr><tr><td style="text-align:left">开学日期</td><td style="text-align:left">决定第 1 周是哪天</td><td style="text-align:left">✅ 已有（会自动对齐到周一）</td></tr><tr><td style="text-align:left">学期总周数</td><td style="text-align:left">决定周次范围、倒计时和导入时的学期上下文</td><td style="text-align:left">✅ 已有</td></tr><tr><td style="text-align:left">周末是否上课</td><td style="text-align:left">周六日是否算排课日</td><td style="text-align:left">✅ 已有</td></tr><tr><td style="text-align:left"><strong>学期起止日期</strong></td><td style="text-align:left">明确的「第 1 周周一 ~ 第 N 周周日」，比「开学日 + 周数」更好懂</td><td style="text-align:left">⛔ 没有（目前要自己算）</td></tr><tr><td style="text-align:left"><strong>学期切换 / 归档</strong></td><td style="text-align:left">新学期一键归档旧数据，历史学期可查</td><td style="text-align:left">⛔ 没有（roadmap Beta 1.7 计划中）</td></tr><tr><td style="text-align:left"><strong>节假日 / 校历例外</strong></td><td style="text-align:left">法定假期、调休上课日</td><td style="text-align:left">⛔ 没有</td></tr></tbody></table></div>
+<h3 id="b-组-外观与显示-决定长什么样">B 组 · 外观与显示（决定长什么样）</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">设置项</th><th style="text-align:left">说明</th><th style="text-align:left">当前状态</th></tr></thead><tbody><tr><td style="text-align:left">主题（浅色 / 深色）</td><td style="text-align:left">现在只有两档，支持自动跟随系统会更好</td><td style="text-align:left">🟡 浅色/深色二选一</td></tr><tr><td style="text-align:left"><strong>跟随系统主题</strong></td><td style="text-align:left">系统切深色时软件跟着切</td><td style="text-align:left">⛔ 没有</td></tr><tr><td style="text-align:left">毛玻璃强度</td><td style="text-align:left">已有滑块，实时生效</td><td style="text-align:left">✅ 已有</td></tr><tr><td style="text-align:left">减少动画</td><td style="text-align:left">已有开关，切主题无动画</td><td style="text-align:left">✅ 已有</td></tr><tr><td style="text-align:left"><strong>主题皮肤包</strong></td><td style="text-align:left">主题做成可购买的一次性买断内容</td><td style="text-align:left">⛔ 没有（roadmap 的 Pro 变现设想）</td></tr><tr><td style="text-align:left"><strong>强调色 / 字体大小 / 界面密度</strong></td><td style="text-align:left">紧凑模式（一次看更多课）、字号放大</td><td style="text-align:left">⛔ 没有</td></tr><tr><td style="text-align:left"><strong>课表默认视图</strong></td><td style="text-align:left">默认按周 / 按天 / 按月，打开就在最常用的那个</td><td style="text-align:left">⛔ 没有</td></tr></tbody></table></div>
+<h3 id="c-组-提醒与通知-决定我会不会错过事">C 组 · 提醒与通知（决定我会不会错过事）</h3>
+<p>这是目前<strong>最大的缺口</strong>。一款学习软件如果只会倒计时、不会提醒，就等于还是得自己记。</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">设置项</th><th style="text-align:left">说明</th><th style="text-align:left">当前状态</th></tr></thead><tbody><tr><td style="text-align:left"><strong>课前提醒</strong></td><td style="text-align:left">「第 3 节还有 15 分钟上课」——桌面软件最该做的一条</td><td style="text-align:left">⛔ 没有（目前靠 .ics 导出给系统日历兜底）</td></tr><tr><td style="text-align:left"><strong>考试提醒</strong></td><td style="text-align:left">考前 7 天 / 1 天 / 当天，多档可配</td><td style="text-align:left">⛔ 没有</td></tr><tr><td style="text-align:left"><strong>待办截止提醒</strong></td><td style="text-align:left">到期当天/前一天提醒</td><td style="text-align:left">⛔ 没有</td></tr><tr><td style="text-align:left"><strong>提醒方式</strong></td><td style="text-align:left">桌面通知 / 声音 / 仅角标，可多选</td><td style="text-align:left">⛔ 没有</td></tr><tr><td style="text-align:left"><strong>免打扰时段</strong></td><td style="text-align:left">深夜别吵我；考试周临时关闭</td><td style="text-align:left">⛔ 没有</td></tr><tr><td style="text-align:left"><strong>开机自启 + 托盘常驻</strong></td><td style="text-align:left">打开电脑就能看到「下一节课」</td><td style="text-align:left">⛔ 没有（roadmap 的桌面小组件前置）</td></tr></tbody></table></div>
+<h3 id="d-组-课表数据-决定我的课怎么进来">D 组 · 课表数据（决定我的课怎么进来）</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">设置项</th><th style="text-align:left">说明</th><th style="text-align:left">当前状态</th></tr></thead><tbody><tr><td style="text-align:left">默认导入方式</td><td style="text-align:left">打开导入页时默认选哪种格式（粘贴 / Excel / 截图 / PDF）</td><td style="text-align:left">⛔ 没有</td></tr><tr><td style="text-align:left"><strong>导入时的学期周数</strong></td><td style="text-align:left">导入前先确定学期，避免周次被误判</td><td style="text-align:left">🟡 导入页有学期数输入框</td></tr><tr><td style="text-align:left"><strong>导入后自动识别作息</strong></td><td style="text-align:left">从课程节次反推上下课时间</td><td style="text-align:left">🟡 部分（有作息表可从导入结果落位）</td></tr><tr><td style="text-align:left"><strong>重复课 / 分组课</strong></td><td style="text-align:left">「单双周」「第 1-8 周」这类特殊排课规则</td><td style="text-align:left">🟡 能识别，但没有专门设置项</td></tr><tr><td style="text-align:left"><strong>课程颜色规则</strong></td><td style="text-align:left">按课程自动配色 / 按教师 / 按地点</td><td style="text-align:left">⛔ 没有</td></tr><tr><td style="text-align:left"><strong>冲突提醒方式</strong></td><td style="text-align:left">时间冲突时怎么提示（角标 / 弹窗 / 列表置顶）</td><td style="text-align:left">⛔ 没有</td></tr><tr><td style="text-align:left"><strong>教务系统账号</strong></td><td style="text-align:left">若要支持一键拉取课表，需要一个可选的账号配置</td><td style="text-align:left">⛔ 没有（产品宪法坚持无账号，这是取舍点）</td></tr></tbody></table></div>
+<h3 id="e-组-学习工具-决定我能用它做什么">E 组 · 学习工具（决定我能用它做什么）</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">设置项</th><th style="text-align:left">说明</th><th style="text-align:left">当前状态</th></tr></thead><tbody><tr><td style="text-align:left"><strong>专注计时默认值</strong></td><td style="text-align:left">番茄钟时长（25/5）、是否自动开始</td><td style="text-align:left">⛔ 没有（roadmap 的待办 + 专注方向）</td></tr><tr><td style="text-align:left"><strong>每日目标</strong></td><td style="text-align:left">今天想完成几件事，待办清单据此显示进度</td><td style="text-align:left">⛔ 没有</td></tr><tr><td style="text-align:left"><strong>单词本复习提醒</strong></td><td style="text-align:left">按艾宾浩斯节奏提醒背单词</td><td style="text-align:left">⛔ 没有（roadmap Beta 1.7 计划中）</td></tr><tr><td style="text-align:left"><strong>词典默认语言</strong></td><td style="text-align:left">中英 / 中日 / 中法等，少一次点击</td><td style="text-align:left">⛔ 没有</td></tr><tr><td style="text-align:left"><strong>离线词典开关</strong></td><td style="text-align:left">省流量、避免误触网络</td><td style="text-align:left">⛔ 没有</td></tr></tbody></table></div>
+<h3 id="f-组-数据与备份-决定我的数据安不安全">F 组 · 数据与备份（决定我的数据安不安全）</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">设置项</th><th style="text-align:left">说明</th><th style="text-align:left">当前状态</th></tr></thead><tbody><tr><td style="text-align:left">导出备份 JSON</td><td style="text-align:left">已有</td><td style="text-align:left">✅ 已有</td></tr><tr><td style="text-align:left">从 JSON 导入</td><td style="text-align:left">已有</td><td style="text-align:left">✅ 已有</td></tr><tr><td style="text-align:left">导出系统日历 .ics</td><td style="text-align:left">课表 + 考试统一导出</td><td style="text-align:left">🟡 考试已有，课表待补（Beta 1.6）</td></tr><tr><td style="text-align:left">打开数据文件夹</td><td style="text-align:left">已有</td><td style="text-align:left">✅ 已有</td></tr><tr><td style="text-align:left"><strong>自动备份</strong></td><td style="text-align:left">每次改动后台悄悄留一份快照，可回滚</td><td style="text-align:left">⛔ 没有（备份脚本存在但无自动机制）</td></tr><tr><td style="text-align:left"><strong>备份位置 / 保留份数</strong></td><td style="text-align:left">存哪、留几份</td><td style="text-align:left">⛔ 没有</td></tr><tr><td style="text-align:left"><strong>导入时的冲突处理</strong></td><td style="text-align:left">同名同时间课程是覆盖、并存还是提示</td><td style="text-align:left">⛔ 没有</td></tr><tr><td style="text-align:left">清空全部数据</td><td style="text-align:left">已有，<strong>建议移到设置页最底部并加二次确认</strong></td><td style="text-align:left">✅ 已有（位置待调）</td></tr></tbody></table></div>
+<h3 id="g-组-高级-关于">G 组 · 高级 / 关于</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">设置项</th><th style="text-align:left">说明</th><th style="text-align:left">当前状态</th></tr></thead><tbody><tr><td style="text-align:left">版本号与更新</td><td style="text-align:left">显示当前版本、检查更新</td><td style="text-align:left">🟡 只显示版本</td></tr><tr><td style="text-align:left">数据存储路径</td><td style="text-align:left">纯本地软件应该让用户知道文件在哪</td><td style="text-align:left">🟡 路径有显示但不可改</td></tr><tr><td style="text-align:left">快捷键一览</td><td style="text-align:left">列出所有快捷键</td><td style="text-align:left">⛔ 没有</td></tr><tr><td style="text-align:left">鸣谢 / 许可协议</td><td style="text-align:left">已有 CreditsCard</td><td style="text-align:left">✅ 已有</td></tr><tr><td style="text-align:left">日志与诊断</td><td style="text-align:left">出问题时能一键导出排查信息</td><td style="text-align:left">⛔ 没有</td></tr><tr><td style="text-align:left">隐私说明</td><td style="text-align:left">一句话讲清「不联网、不上传、无广告」</td><td style="text-align:left">⛔ 没有（这是本产品的核心卖点，值得占一格）</td></tr></tbody></table></div>
+<hr />
+<h2 id="三-当前设置页的实际形态">三、当前设置页的实际形态</h2>
+<p>现有 <code>SettingsPage</code> 是一个两列网格卡片布局，共 5 个分组：</p>
+<ol><li><strong>学期</strong> —— 学期名、开学日期、总周数、周末上课</li></ol>
+<ol><li><strong>外观</strong> —— 主题、毛玻璃强度、减少动画</li></ol>
+<ol><li><strong>作息时间</strong> —— 增删节次、45 分钟重排、套用学校作息、逐节编辑</li></ol>
+<ol><li><strong>数据</strong> —— 导出/导入 JSON、导出 .ics、打开文件夹、清空数据</li></ol>
+<ol><li><strong>关于</strong> —— 版本信息</li></ol>
+<ol><li><strong>鸣谢卡片</strong>（独立）</li></ol>
+<p>另有 <code>CreditsCard</code> 一张。</p>
+<h2 id="四-建议的补充顺序">四、建议的补充顺序</h2>
+<p><strong>第一批（补齐「我会不会错过事」）</strong> 课前提醒 · 考试提醒 · 免打扰时段 · 开机自启与托盘常驻</p>
+<p><strong>第二批（补齐「数据是我的」）</strong> 自动备份与回滚 · 导入冲突处理 · 数据存储路径可改 · 隐私说明</p>
+<p><strong>第三批（补齐「用起来更顺手」）</strong> 跟随系统主题 · 界面密度/字号 · 课表默认视图 · 快捷键一览</p>
+<p><strong>第四批（增强与变现）</strong> 主题皮肤包 · 强调色 · 课程配色规则 · 桌面小组件（Beta 1.6）</p>
+<h2 id="五-三条容易被忽略的细节">五、三条容易被忽略的细节</h2>
+<ul><li><strong>危险操作要隔离</strong>：清空数据、覆盖导入这类不该和外观滑块并排。单独放一张「重置」卡片，红色描边，明确二次确认。</li></ul>
+<ul><li><strong>每个设置都要有即时反馈</strong>：改主题当场变色、改学期周数当场看课表缩放，改完不用再点保存。</li></ul>
+<ul><li><strong>默认值要够好</strong>：多数人只装一次就不动了。默认主题跟系统、默认提醒考前一天、默认导出格式按成功率最高的粘贴文本 —— 好的默认值比十项设置更值钱。</li></ul>
+<footer>由 <code>tools/build_docs_html.py</code> 从 Markdown 自动生成 · 源码为准</footer>
+</main>
+</body>
+</html>

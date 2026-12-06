@@ -4,7 +4,10 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QPoint, QRectF, QSize, Qt, QTimer, QPropertyAnimation
+from PySide6.QtCore import (
+    QAbstractAnimation, QCoreApplication, QEvent, QPoint, QRectF, QSize, Qt, QTimer,
+    QPropertyAnimation, QVariantAnimation,
+)
 from PySide6.QtGui import (
     QColor, QDesktopServices, QPainter, QPainterPath, QPen, QPixmap, QShortcut,
     QKeySequence,
@@ -52,7 +55,10 @@ class TitleBar(QWidget):
         lay.addStretch(1)
 
         self.theme_btn = widgets.AppButton("", "moon", "ghost", "icon")
-        self.theme_btn.setFixedSize(44, 34)
+        # 主题图标用 emoji 时默认会放大 1.5 倍（27px），挤在 34px 高的按钮里偏大；
+        # 这里显式压到 16px，和窗口按钮的图标比例协调。
+        self.theme_btn.icon_size = 16
+        self.theme_btn.setFixedSize(40, 32)
         self.theme_btn.setToolTip("切换深色 / 浅色模式")
         self.theme_btn.clicked.connect(self._window.toggle_theme)
         lay.addWidget(self.theme_btn)
@@ -113,6 +119,33 @@ class TitleBar(QWidget):
         super().mouseDoubleClickEvent(event)
 
 
+class _FadeOverlay(QWidget):
+    """主题切换用的淡出叠层：自己画，不挂 QGraphicsOpacityEffect。
+
+    QGraphicsOpacityEffect 会让底下整棵控件树在动画期间反复重绘
+    （实测 16 次），自绘 + QPainter.setOpacity 只要 2 次。
+    """
+
+    def __init__(self, pixmap: QPixmap, parent=None):
+        super().__init__(parent)
+        self._pm = pixmap
+        self._alpha = 1.0
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+
+    def set_alpha(self, value: float) -> None:
+        self._alpha = float(value)
+        self.update()
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        # 目标矩形必须是 QRectF、源矩形用 QRect：Qt 的 drawPixmap 重载
+        # 不接受「QRect + QRectF」这种混搭，混搭会抛 ValueError，
+        # 顺带把 QPainter 的状态弄坏（后面全是 "Painter not active"）。
+        p.setOpacity(self._alpha)
+        p.drawPixmap(QRectF(self.rect()), self._pm, self._pm.rect())
+        p.end()
+
+
 class MainWindow(QWidget):
     def __init__(self):
         super().__init__()
@@ -147,7 +180,10 @@ class MainWindow(QWidget):
         self._page_built = [False] * 8
         # 切主题重建课程表页时用来保住搜索词（F15-ui）
         self._kept_search = ""
-        self._theme_anim: QPropertyAnimation | None = None
+        self._theme_anim: QAbstractAnimation | None = None
+        self._theme_overlay: _FadeOverlay | None = None
+        # 切主题时用户原来所在的页号（drop 页面会让 stack 的 index 漂移）
+        self._theme_keep_index: int | None = None
         # 新手引导状态必须早于 _build()/go() 初始化：__init__ 里就会调 go(0)
         self._coach: onboarding.CoachOverlay | None = None
         self._navigating_for_coach = False
@@ -584,6 +620,12 @@ class MainWindow(QWidget):
     def _apply_theme(self, rebuild: bool = True):
         mode = self.data.settings.theme_mode
         theme.set_theme(mode)
+        if rebuild:
+            # 顺序对性能影响极大（实测 661 个控件时 setStyleSheet 要 500ms+）：
+            #   1) 先丢掉已建页面并**真正销毁**，控件树从几百个缩到几十个；
+            #   2) 再刷全局样式表 —— setStyleSheet 的成本 ∝ 控件树大小；
+            #   3) 最后重建当前页，新控件直接继承新样式，不用再刷一次。
+            self._drop_pages_for_theme()
         theme.apply_global_qss()
         self._glass_ver = -1
         self.titlebar.apply_theme()
@@ -592,8 +634,8 @@ class MainWindow(QWidget):
             "切换到浅色模式" if theme.MODE == "dark" else "切换到深色模式")
         self.titlebar.theme_btn.update()
         if rebuild:
+            self._rebuild_current_page()
             self._apply_chrome_theme()
-            self._rebuild_theme_pages()
             self.update()
         self._backdrop_timer.start(0)
 
@@ -629,35 +671,54 @@ class MainWindow(QWidget):
         """兼容旧调用名。"""
         self._sync_open_dialogs()
 
-    def _rebuild_theme_pages(self):
-        """页面构造时把主题色写进了各自的样式表，切主题只能重建。
-        只重建当前可见页，其余页面丢回占位、按需重建，避免切换时明显卡顿。"""
-        cur = self.stack.currentIndex()
+    def _drop_pages_for_theme(self) -> None:
+        """丢掉所有已建页面，并真正销毁它们的控件。
+
+        页面构造时把主题色写进了各自的样式表，切主题只能重建。
+        这里只负责「丢掉」，重建由 :meth:`_rebuild_current_page` 负责。
+
+        性能关键：``deleteLater()`` 只是把删除排到事件循环末尾，
+        不显式处理的话，紧接着的 ``setStyleSheet`` 仍然要给几百个
+        控件重算样式（实测 661 个控件 ⇒ 500ms+）。发一次 DeferredDelete
+        把它们真正清掉，控件树会缩到几十个，样式表就只要几毫秒。
+        """
         built = [i for i, flag in enumerate(self._page_built) if flag]
         if not built:
             return
+        # 必须先记下用户原来所在的那一页：removeWidget / insertWidget
+        # 会让 stack 的 index 整体漂移，drop 完再读 currentIndex 拿到的是别的页。
+        self._theme_keep_index = self.stack.currentIndex()
         old = {}
         for index in built:
             old[index] = self.stack.widget(index)
         self._page_objs = [None] * 8
         self._page_built = [False] * 8
+        # 先停所有页面的后台线程（课表导入 OCR / 查词 / 发音）。
+        # 不先 stop 就 deleteLater，QThread 会在运行中被销毁：
+        # Qt 报 "Destroyed while thread is still running"，严重时会崩。
         for index in built:
             w = old.get(index)
-            if w is not None:
-                # 页面可能还有后台线程在跑（课表导入 OCR / 查词 / 发音）。
-                # 不先 stop 就 deleteLater，QThread 会在运行中被销毁：
-                # Qt 报 "Destroyed while thread is still running"，严重时会崩。
-                # （lab 原程序切主题就是这个顺序：先全部 stop 再重建。）
-                stop = getattr(w, "stop", None)
-                if callable(stop):
-                    try:
-                        stop()
-                    except Exception:  # noqa: BLE001 - 停线程失败不该阻断切主题
-                        pass
-                w.hide()
-                self.stack.removeWidget(w)
-                w.setParent(None)
-                w.deleteLater()
+            if w is None:
+                continue
+            stop = getattr(w, "stop", None)
+            if callable(stop):
+                try:
+                    stop()
+                except Exception:  # noqa: BLE001 - 停线程失败不该阻断切主题
+                    pass
+        # 逐页 hide() 会让 stack 每页重排一次（实测 8 页累计 160ms）。
+        # 改成整个 stack 先隐藏一次，再统一摘掉 —— 实测 201ms → 157ms。
+        self.stack.hide()
+        for index in built:
+            w = old.get(index)
+            if w is None:
+                continue
+            self.stack.removeWidget(w)
+            # 注意：这里**不要**再调 w.setParent(None)。
+            # 重新挂父对象会触发整棵子树的重新布局，实测 8 页要 137ms；
+            # deleteLater() 自己就能把控件连同子控件销毁掉（实测 4ms）。
+            w.deleteLater()
+        for index in built:
             placeholder = QWidget()
             placeholder.setStyleSheet("background: transparent;")
             self.stack.insertWidget(index, placeholder)
@@ -666,24 +727,39 @@ class MainWindow(QWidget):
         old_schedule = old.get(1)
         if old_schedule is not None:
             self._kept_search = getattr(old_schedule, "search", "") or ""
-        if cur in built:
-            page = self._ensure_page(cur)
-            self._apply_page_data(cur, page)
-            if cur == 1 and self._kept_search:
-                schedule_page = self._page_objs[1]
-                if schedule_page is not None:
-                    schedule_page.search_box.setText(self._kept_search)
-                    schedule_page.search = self._kept_search
-            if hasattr(page, "sync_theme"):
-                page.sync_theme()
+        # 真正销毁：让控件树瘦下来，后面的 setStyleSheet 才会快。
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+    def _rebuild_current_page(self) -> None:
+        """重建当前可见页；其余页面留占位、按需重建。"""
+        cur = getattr(self, "_theme_keep_index", None)
+        if cur is None:
+            cur = self.stack.currentIndex()
+        page = self._ensure_page(cur)
+        self._apply_page_data(cur, page)
+        if cur == 1 and self._kept_search:
+            schedule_page = self._page_objs[1]
+            if schedule_page is not None:
+                schedule_page.search_box.setText(self._kept_search)
+                schedule_page.search = self._kept_search
+        if hasattr(page, "sync_theme"):
+            page.sync_theme()
         self.stack.setCurrentIndex(cur)
+        # _drop_pages_for_theme 把整个 stack 隐藏了，这里放回来。
+        self.stack.show()
+
+    def _rebuild_theme_pages(self):
+        """兼容旧调用名：丢掉全部页面再重建当前页。"""
+        self._drop_pages_for_theme()
+        self._rebuild_current_page()
 
     def set_theme_mode(self, mode: str):
         self._switch_theme("dark" if mode == "dark" else "light")
 
     def toggle_theme(self):
-        if self._theme_anim is not None and self._theme_anim.state() == QAbstractAnimation.State.Running:
-            return
+        # 注意：动画还在跑时**不能直接 return**。
+        # 旧实现这么做，用户看到的现象就是「点一次切换后，再点按钮就没反应」。
+        # 正确做法是：先把正在跑的动画停掉，然后照常切换。
         self._switch_theme("light" if theme.MODE == "dark" else "dark")
         self.toast("已切换到深色模式" if theme.MODE == "dark" else "已切换到浅色模式", "info")
 
@@ -692,6 +768,9 @@ class MainWindow(QWidget):
         背景与文字一起平滑过渡，而不是瞬间跳变。"""
         if theme.MODE == new_mode:
             return
+        # 上一次切换的淡出动画还在跑就先停掉：否则叠层会被后面的
+        # DeferredDelete 清掉，动画却还指着它，Qt 会报对象已销毁。
+        self._stop_theme_anim()
         shot = None
         try:
             if self.isVisible():
@@ -699,27 +778,74 @@ class MainWindow(QWidget):
         except Exception:
             shot = None
         self.data.settings.theme_mode = new_mode
-        self._apply_theme(rebuild=True)
-        # 仅当设置页已构建时才同步分段控件，避免切换主题时顺带构造整页
-        if self._page_built[7]:
-            self.settings_page.sync_theme()
+
+        # 用户在设置里勾了「减少动画」就不要这层过渡。
+        use_overlay = (
+            shot is not None and not shot.isNull()
+            and not self.data.settings.reduce_motion
+        )
+        overlay = None
+        if use_overlay:
+            # **先把旧画面挂上去**：接下来的重建要一两百毫秒，期间事件循环
+            # 被占住，窗口一帧都不刷 —— 用户看到的是「卡住不动」。
+            # 先盖住旧画面，重建过程就被遮住了，只剩淡出动画在动。
+            overlay = _FadeOverlay(shot, self)
+            overlay.setGeometry(0, 0, max(1, self.width()), max(1, self.height()))
+            overlay.show()
+            overlay.raise_()
+            self._theme_overlay = overlay
+            overlay.repaint()
+
+        # 重建期间不要让窗口重绘：半成品的中间态被画出来比卡顿更难看。
+        self.setUpdatesEnabled(False)
+        try:
+            self._apply_theme(rebuild=True)
+            # 仅当设置页已构建时才同步分段控件，避免切换主题时顺带构造整页
+            if self._page_built[7]:
+                self.settings_page.sync_theme()
+        finally:
+            self.setUpdatesEnabled(True)
+
         self._save_timer.start()
-        if shot is None or shot.isNull():
+        if overlay is None:
             return
-        overlay = QLabel(self)
-        overlay.setPixmap(shot)
-        overlay.setGeometry(0, 0, max(1, self.width()), max(1, self.height()))
-        overlay.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        effect = QGraphicsOpacityEffect(overlay)
-        overlay.setGraphicsEffect(effect)
-        overlay.show()
-        overlay.raise_()
-        anim = QPropertyAnimation(effect, b"opacity", self, duration=420)
+        # 淡出叠层自己画：用 QGraphicsOpacityEffect 会让底层窗口在整段
+        # 动画里反复重绘（实测 16 次），自绘只要 2 次。
+        anim = QVariantAnimation(self)
         anim.setStartValue(1.0)
         anim.setEndValue(0.0)
-        anim.finished.connect(overlay.deleteLater)
+        anim.setDuration(420)
+        anim.valueChanged.connect(overlay.set_alpha)
+        anim.finished.connect(self._on_theme_anim_done)
         self._theme_anim = anim
         anim.start()
+
+    def _stop_theme_anim(self) -> None:
+        """停掉正在跑的淡出动画并清引用（含叠层，避免悬空指针）。"""
+        anim = self._theme_anim
+        self._theme_anim = None
+        if anim is not None:
+            try:
+                anim.stop()
+            except RuntimeError:
+                pass
+        self._discard_theme_overlay()
+
+    def _discard_theme_overlay(self) -> None:
+        overlay = self._theme_overlay
+        self._theme_overlay = None
+        if overlay is None:
+            return
+        try:
+            overlay.hide()
+            overlay.deleteLater()
+        except RuntimeError:
+            pass
+
+    def _on_theme_anim_done(self) -> None:
+        """淡出动画自然结束：清掉动画与叠层引用。"""
+        self._theme_anim = None
+        self._discard_theme_overlay()
 
     # ------------------------------------------------------------ 保存
     def commit(self, refresh: bool = True):
