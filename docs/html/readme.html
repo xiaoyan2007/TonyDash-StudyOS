@@ -164,7 +164,7 @@ footer {
   <nav><a href="index.html">首页</a><a href="settings-checklist.html">设置页清单</a><a href="next-steps.html">后续开发思路</a><a href="roadmap-2026-11.html">现状与计划</a><a href="research-2026-11.html">竞品调研</a><a href="audit-2026-12.html">审计报告</a><a href="readme.html" aria-current="page">README</a><a href="success.html">发布手册</a></nav>
 </div></header>
 <main class="wrap">
-<details class="nav-toc"><summary>本页目录</summary><ol><li><a href="#功能">功能</a></li><li><a href="#启动动画">启动动画</a></li><li><a href="#时间屏幕主页">时间屏幕主页</a></li><li><a href="#课表管理">课表管理</a></li><li><a href="#课表导入-beta-1-5-新增">课表导入（Beta 1.5 新增）</a></li><li><a href="#词典查询与单词本-beta-1-5-新增">词典查询与单词本（Beta 1.5 新增）</a></li><li><a href="#待办清单">待办清单</a></li><li><a href="#期末考试信息系统">期末考试信息系统</a></li><li><a href="#设置与数据">设置与数据</a></li><li><a href="#关于与更新日志">关于与更新日志</a></li><li><a href="#运行">运行</a></li><li><a href="#安装包-推荐">安装包（推荐）</a></li><li><a href="#直接运行打包版">直接运行打包版</a></li><li><a href="#旧版-beta-1-0">旧版 Beta 1.0</a></li><li><a href="#从源码运行">从源码运行</a></li><li><a href="#快捷键">快捷键</a></li><li><a href="#数据位置">数据位置</a></li><li><a href="#发布目录">发布目录</a></li><li><a href="#备份机制">备份机制</a></li><li><a href="#项目结构">项目结构</a></li><li><a href="#开发与测试">开发与测试</a></li><li><a href="#设计说明">设计说明</a></li></ol></details><h1 id="tonydash学习终端">TonyDash学习终端</h1>
+<details class="nav-toc"><summary>本页目录</summary><ol><li><a href="#功能">功能</a></li><li><a href="#启动动画">启动动画</a></li><li><a href="#时间屏幕主页">时间屏幕主页</a></li><li><a href="#课表管理">课表管理</a></li><li><a href="#课表导入-beta-1-5-新增">课表导入（Beta 1.5 新增）</a></li><li><a href="#词典查询与单词本-beta-1-5-新增">词典查询与单词本（Beta 1.5 新增）</a></li><li><a href="#待办清单">待办清单</a></li><li><a href="#期末考试信息系统">期末考试信息系统</a></li><li><a href="#设置与数据">设置与数据</a></li><li><a href="#关于与更新日志">关于与更新日志</a></li><li><a href="#运行">运行</a></li><li><a href="#安装包-推荐">安装包（推荐）</a></li><li><a href="#直接运行打包版">直接运行打包版</a></li><li><a href="#旧版-beta-1-0">旧版 Beta 1.0</a></li><li><a href="#从源码运行">从源码运行</a></li><li><a href="#快捷键">快捷键</a></li><li><a href="#数据位置">数据位置</a></li><li><a href="#发布目录">发布目录</a></li><li><a href="#备份机制">备份机制</a></li><li><a href="#项目结构">项目结构</a></li><li><a href="#文档中心">文档中心</a></li><li><a href="#开发与测试">开发与测试</a></li><li><a href="#设计说明">设计说明</a></li></ol></details><h1 id="tonydash学习终端">TonyDash学习终端</h1>
 <p>面向本科生的桌面版学习面板：一块会打招呼的时间屏幕、一张可自由编辑的课表、一套真正能用的期末考试信息系统，再加一份每天都能勾掉的待办清单。 浅色毛玻璃（亚克力）界面，iOS 蓝强调色，数据纯本地存储、不依赖浏览器。课表识别全部离线完成；只有词典查询与翻译会联网（有道接口，收藏过的词之后可离线看听）。</p>
 <p>当前版本：<strong>Beta 1.5</strong>（2026-11-05）</p>
 <p><img src="assets/screens/home.png" alt="时间屏幕主页" /></p>
@@ -312,13 +312,28 @@ tests/
   test_tasks.py             6 项待办 / 更新日志单测
   test_gui.py               33 项离屏 GUI 冒烟测试
   test_isolation.py         2 项数据沙箱守卫（测试不得写真实用户目录）
+  test_regression_*.py      153 项回归用例（逐条钉住已修过的缺陷）
   preview_app.py            渲染页面截图
   make_screens.py           生成 assets/screens 的 README 截图
   preview_style.py          组件样式样张
+docs/
+  audit-2026-12.md          全量代码审计报告 + 修复状态总表
+  roadmap-2026-11.md        现状报告与未来开发计划
+  research-2026-11.md       大学生学习软件竞品调研
+  settings-checklist.md     学习软件设置页内容清单
+  next-steps-ideas.md       后续开发思路（功能形态与体验）
+  html/                     上述文档的网页版（见下）
+tools/
+  build_docs_html.py        把 docs/ 与根目录 md 渲染成 docs/html/ 下的网页
 update log/                 逐版本更新日志 txt
 assets/                     应用图标、GitHub 头像 / Logo 与界面截图
 samples → campus_planner/samples  课表导入样例（表格 / 文本 / 截图）
 backup/                     改动前快照（不参与上传）</code></pre>
+<h2 id="文档中心">文档中心</h2>
+<p><code>docs/</code> 里的 Markdown 都可以直接看，也提供了一套网页版（离线可读，双击即开）：</p>
+<pre><code class="language-bat">py tools/build_docs_html.py    :: 重新生成 docs/html/ 下的全部网页</code></pre>
+<p>打开 <code>docs/html/index.html</code> 就能进文档中心，包含：</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">页面</th><th style="text-align:left">内容</th></tr></thead><tbody><tr><td style="text-align:left"><a href="docs/html/settings-checklist.html">设置页清单</a></td><td style="text-align:left">一个正常学习软件的设置页应该摆些什么（含当前实现状态对照）</td></tr><tr><td style="text-align:left"><a href="docs/html/next-steps.html">后续开发思路</a></td><td style="text-align:left">下一步做哪些功能、长什么样（只谈体验与形态）</td></tr><tr><td style="text-align:left"><a href="docs/html/roadmap-2026-11.html">现状与计划</a></td><td style="text-align:left">产品定位、版本路线、商业模式、明确不做的事</td></tr><tr><td style="text-align:left"><a href="docs/html/research-2026-11.html">竞品调研</a></td><td style="text-align:left">课表 / 待办 / 单词类 App 的实测评分与痛点</td></tr><tr><td style="text-align:left"><a href="docs/html/audit-2026-12.html">审计报告</a></td><td style="text-align:left">全量代码审计与各阶段修复状态总表</td></tr><tr><td style="text-align:left"><a href="docs/html/readme.html">README</a> · <a href="docs/html/success.html">发布手册</a></td><td style="text-align:left">本文件与发布流程</td></tr></tbody></table></div>
 <h2 id="开发与测试">开发与测试</h2>
 <pre><code class="language-bat">py -m unittest discover -s tests -v</code></pre>
 <p>当前共 <strong>233 项测试</strong>（39 核心 + 6 待办 / 日志 + 33 GUI + 2 数据沙箱守卫 + 137 回归用例），全部离屏运行，无需真实显示器。回归用例在 <code>tests/test_regression_*.py</code>，逐条钉住已修过的缺陷；另有 <code>tests/_verify_b14.py</code> 逐条核对 Beta 1.4 的 9 项需求。</p>
