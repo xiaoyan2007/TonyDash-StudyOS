@@ -312,7 +312,7 @@ tests/
   test_tasks.py             6 项待办 / 更新日志单测
   test_gui.py               33 项离屏 GUI 冒烟测试
   test_isolation.py         2 项数据沙箱守卫（测试不得写真实用户目录）
-  test_regression_*.py      153 项回归用例（逐条钉住已修过的缺陷）
+  test_regression_*.py      257 项回归用例（逐条钉住已修过的缺陷）
   preview_app.py            渲染页面截图
   make_screens.py           生成 assets/screens 的 README 截图
   preview_style.py          组件样式样张
@@ -336,7 +336,7 @@ backup/                     改动前快照（不参与上传）</code></pre>
 <div class="table-wrap"><table><thead><tr><th style="text-align:left">页面</th><th style="text-align:left">内容</th></tr></thead><tbody><tr><td style="text-align:left"><a href="settings-checklist.html">设置页清单</a></td><td style="text-align:left">一个正常学习软件的设置页应该摆些什么（含当前实现状态对照）</td></tr><tr><td style="text-align:left"><a href="next-steps.html">后续开发思路</a></td><td style="text-align:left">下一步做哪些功能、长什么样（只谈体验与形态）</td></tr><tr><td style="text-align:left"><a href="roadmap-2026-11.html">现状与计划</a></td><td style="text-align:left">产品定位、版本路线、商业模式、明确不做的事</td></tr><tr><td style="text-align:left"><a href="research-2026-11.html">竞品调研</a></td><td style="text-align:left">课表 / 待办 / 单词类 App 的实测评分与痛点</td></tr><tr><td style="text-align:left"><a href="audit-2026-12.html">审计报告</a></td><td style="text-align:left">全量代码审计与各阶段修复状态总表</td></tr><tr><td style="text-align:left"><a href="beta-1.6-plan.html">Beta 1.6 计划</a></td><td style="text-align:left">本版要做的功能形态、明确不做清单与验收标准</td></tr><tr><td style="text-align:left"><a href="td-new-version.html">发版收尾技能</a></td><td style="text-align:left"><code>td-new-version</code> 技能的收尾发版流程与验收清单</td></tr><tr><td style="text-align:left"><a href="readme.html">README</a> · <a href="success.html">发布手册</a></td><td style="text-align:left">本文件与发布流程</td></tr></tbody></table></div>
 <h2 id="开发与测试">开发与测试</h2>
 <pre><code class="language-bat">py -m unittest discover -s tests -v</code></pre>
-<p>当前共 <strong>327 项测试</strong>（39 核心 + 6 待办 / 日志 + 33 GUI + 2 数据沙箱守卫 + 247 回归用例），全部离屏运行，无需真实显示器。回归用例在 <code>tests/test_regression_*.py</code>，逐条钉住已修过的缺陷；另有 <code>tests/_verify_b14.py</code> 逐条核对 Beta 1.4 的 9 项需求。</p>
+<p>当前共 <strong>346 项测试</strong>（39 核心 + 6 待办 / 日志 + 33 GUI + 2 数据沙箱守卫 + 257 回归用例），全部离屏运行，无需真实显示器。回归用例在 <code>tests/test_regression_*.py</code>，逐条钉住已修过的缺陷；另有 <code>tests/_verify_b14.py</code> 逐条核对 Beta 1.4 的 9 项需求。</p>
 <pre><code class="language-bat">py tests/preview_app.py     :: 输出 tests/_shots/page_*.png
 py tests/make_screens.py    :: 重新生成 assets/screens 下的 README 截图
 py main.py --selftest       :: 离屏渲染一帧，输出 selftest.png</code></pre>

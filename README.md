@@ -206,7 +206,7 @@ tests/
   test_tasks.py             6 项待办 / 更新日志单测
   test_gui.py               33 项离屏 GUI 冒烟测试
   test_isolation.py         2 项数据沙箱守卫（测试不得写真实用户目录）
-  test_regression_*.py      153 项回归用例（逐条钉住已修过的缺陷）
+  test_regression_*.py      257 项回归用例（逐条钉住已修过的缺陷）
   preview_app.py            渲染页面截图
   make_screens.py           生成 assets/screens 的 README 截图
   preview_style.py          组件样式样张
@@ -251,7 +251,7 @@ py tools/build_docs_html.py    :: 重新生成 docs/html/ 下的全部网页
 ```bat
 py -m unittest discover -s tests -v
 ```
-当前共 **327 项测试**（39 核心 + 6 待办 / 日志 + 33 GUI + 2 数据沙箱守卫 + 247 回归用例），全部离屏运行，无需真实显示器。回归用例在 `tests/test_regression_*.py`，逐条钉住已修过的缺陷；另有 `tests/_verify_b14.py` 逐条核对 Beta 1.4 的 9 项需求。
+当前共 **346 项测试**（39 核心 + 6 待办 / 日志 + 33 GUI + 2 数据沙箱守卫 + 257 回归用例），全部离屏运行，无需真实显示器。回归用例在 `tests/test_regression_*.py`，逐条钉住已修过的缺陷；另有 `tests/_verify_b14.py` 逐条核对 Beta 1.4 的 9 项需求。
 
 ```bat
 py tests/preview_app.py     :: 输出 tests/_shots/page_*.png

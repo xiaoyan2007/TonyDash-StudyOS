@@ -125,7 +125,9 @@ def _table(lines: list[str]) -> str:
             row = row[1:]
         if row.endswith("|"):
             row = row[:-1]
-        return [c.strip() for c in row.split("|")]
+        # 按**未转义**的竖线切分：单元格里的 \| 要保留成竖线本身。
+        parts = re.split(r"(?<!\\)\|", row)
+        return [c.strip().replace("\\|", "|") for c in parts]
 
     head = cells(lines[0])
     align = []

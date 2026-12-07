@@ -1319,7 +1319,7 @@ class MainWindow(QWidget):
         else:
             box = QMessageBox(self)
             box.setWindowTitle("安装 OCR 组件")
-            box.setText("识别截图需要先下载 OCR 组件（约 72 MB，下载后保存在本机，"
+            box.setText("识别截图需要先下载 OCR 组件（约 77 MB，下载后保存在本机，"
                         "整个过程不需要联网账号）。\n现在开始下载吗？")
             box.setStandardButtons(QMessageBox.StandardButton.Yes
                                    | QMessageBox.StandardButton.No)

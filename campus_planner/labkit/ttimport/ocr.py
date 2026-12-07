@@ -87,13 +87,29 @@ def _file_version(path: Path) -> tuple[int, int, int, int]:
 
 
 def _runtime_dirs() -> list[Path]:
-    """可能放着 VC 运行库的目录（按用处从高到低）。"""
+    """可能放着 VC 运行库的目录（按用处从高到低）。
+
+    **第一优先是 OCR runtime 里的 ``onnxruntime/capi``**：那是安装器
+    专门放进去的新版 VC DLL（见 :mod:`campus_planner.ocr_env`）。必须
+    排在 System32 和 CPython 安装目录前面 —— CPython 目录里那份常常是
+    14.29 旧版，而 onnxruntime 用 VS2022 编译，旧版会让进程直接
+    0xC0000005 崩掉（Python 连异常都接不住）。
+    """
     dirs: list[Path] = []
+    # 1) OCR runtime 自带的新版 VC（最重要）
+    try:
+        from ... import ocr_env
+        dirs.append(ocr_env.RUNTIME_DIR / "onnxruntime" / "capi")
+    except Exception:  # noqa: BLE001
+        pass
+    # 2) 系统目录
     system_root = os.environ.get("SystemRoot", r"C:\Windows")
     dirs.append(Path(system_root) / "System32")
+    # 3) CPython 安装目录（常常是旧版，排最后）
     try:
         dirs.append(Path(sys.base_prefix))
         dirs.append(Path(sys.base_prefix) / "DLLs")
+        dirs.append(Path(sys.executable).resolve().parent)
     except Exception:  # noqa: BLE001
         pass
     for entry in os.environ.get("PATH", "").split(os.pathsep):
@@ -123,7 +139,20 @@ def preload_msvc_runtime() -> str:
     if not candidates:
         _runtime_note = "系统里没找到 msvcp140.dll，交给 Windows 自己按默认搜索路径解析。"
         return _runtime_note
-    candidates.sort(key=lambda item: (item[0], str(item[1]) == str(Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32")), reverse=True)
+    # 版本新的优先；同版本时优先 runtime 自带的那份（与 onnxruntime 同目录，
+    # 不会有「两份 CRT 混用」的问题）。
+    def _rank(item: tuple[tuple[int, int, int, int], Path]) -> tuple:
+        version, directory = item
+        system32 = str(Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32")
+        try:
+            from ... import ocr_env
+            capi = str(ocr_env.RUNTIME_DIR / "onnxruntime" / "capi")
+        except Exception:  # noqa: BLE001
+            capi = ""
+        return (version, 1 if str(directory) == capi else 0,
+                1 if str(directory) == system32 else 0)
+
+    candidates.sort(key=_rank, reverse=True)
     version, best = candidates[0]
     loaded: list[str] = []
     for name in _MSVC_NAMES:
@@ -155,7 +184,8 @@ def engine_available() -> tuple[bool, str]:
         return False, (
             "onnxruntime 加载失败："
             f"{type(exc).__name__}: {exc}\n"
-            "修复建议：pip install --no-deps <onnxruntime 的 cp3xx 轮子>（本机已验证 1.31.1 可用），"
+            "如果提示「DLL 初始化例程失败」或进程直接闪退，说明本机的 VC 运行库"
+            "版本太旧 —— 请在设置里重新下载一次 OCR 组件（安装器会带上兼容的运行库），"
             "或改用「粘贴课表文本」导入（准确率 100%，不需要任何依赖）。"
         )
     try:
