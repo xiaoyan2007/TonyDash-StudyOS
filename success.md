@@ -131,7 +131,7 @@ D:\Deskface\软件开发\               ← 工作区根（git 仓库，分支 m
 ## 4. 当前状态（交接时点）
 
 - **git**：分支 main，工作树干净，21 个提交，最新 `8c778ce`。**本地领先 origin/main 16 个提交未推送**（GitHub 仓库 https://github.com/xiaoyan2007/TonyDash-StudyOS 已配好 remote，但用户的 PAT 是只读的，需用户在 GitHub Desktop 手动 Push）
-- **测试**：260 项全绿（39 core + 6 tasks + 33 gui + 2 isolation + 180 回归），约 30 秒
+- **测试**：277 项全绿（39 core + 6 tasks + 33 gui + 2 isolation + 197 回归），约 30 秒
 - **交付**：release/ 三件套为含 OCR 下载中心的最新构建（Setup 90.3MB / zip 101.6MB / onedir 144M）；`D:\TonyDashRelease\` 有同步副本
 - **备份**：backup/ 共 9 份快照，最新 `20261106-024944-shutdown-final-Beta1.5`（2006 文件 / 354.5MB）
 - **文档**：README.md 已同步 Beta 1.5；docs/ 两份（调研 + 路线图）；update log/ 六个版本 txt
@@ -202,7 +202,7 @@ D:\Deskface\软件开发\               ← 工作区根（git 仓库，分支 m
 
 ## 8. 测试与验证体系
 
-- **单元/离屏 GUI**：`py -m unittest discover -s tests -q`（260 项，30 秒）。GUI 测试全离屏，不依赖显示器；新增功能照 `tests/test_gui.py` 现有风格写（每个测试自己建 MainWindow + 沙箱 APPDATA）
+- **单元/离屏 GUI**：`py -m unittest discover -s tests -q`（277 项，30 秒）。GUI 测试全离屏，不依赖显示器；新增功能照 `tests/test_gui.py` 现有风格写（每个测试自己建 MainWindow + 沙箱 APPDATA）
 - **资源自检**：`py main.py --selftest` → SELFTEST OK + 三张截图
 - **OCR 链路**：`py main.py --ocr-selftest` → probe→（缺则下载 71MB）→ 进程内识别样例 → `OCR-SELFTEST OK 识别到 10 门课程`
 - **打包验证**：沙箱 APPDATA 跑 `exe --selftest` 必须 EXIT=0；NSIS 静默安装 `/S /D=目录` 后数文件数（应 ~1155）并检查 `_internal/campus_planner/ocr_env.py` 存在

@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
     QSizePolicy, QVBoxLayout, QWidget,
 )
 
-from .. import core, theme, widgets
+from .. import autostart, core, theme, widgets
 from ..credits import CreditsCard
 from . import common
 
@@ -32,6 +32,7 @@ class SettingsPage(QWidget):
         self.setStyleSheet("background: transparent;")
         self.data: core.AppData | None = None
         self._period_rows: list[QWidget] = []
+        self._autostart_error = ""
         self._build()
 
     # -- 构建
@@ -179,6 +180,21 @@ class SettingsPage(QWidget):
         period.addStretch(1)
         self.grid.addWidget(period_card, 1, 0, 1, 2)
 
+        # 系统（开机自动启动）
+        sys_card, sys_lay = self._section("settings", "系统", "开机行为与运行方式")
+        auto_row = QHBoxLayout()
+        auto_row.addWidget(widgets.label("开机自动启动", 12))
+        auto_row.addStretch(1)
+        self.autostart_switch = widgets.Switch()
+        self.autostart_switch.toggled.connect(self._on_autostart)
+        auto_row.addWidget(self.autostart_switch)
+        sys_lay.addLayout(auto_row)
+        self.autostart_hint = widgets.label("", 11, theme.C_SUB)
+        self.autostart_hint.setWordWrap(True)
+        sys_lay.addWidget(self.autostart_hint)
+        sys_lay.addStretch(1)
+        self.grid.addWidget(sys_card, 2, 0)
+
         # 数据
         data_card, data_lay = self._section("download", "数据", "导入导出、备份与迁移")
         btns = QGridLayout()
@@ -201,7 +217,7 @@ class SettingsPage(QWidget):
         data_lay.addWidget(widgets.label("所有修改都会自动保存；换电脑时用 JSON 备份迁移即可。",
                                          11.5, theme.C_SUB))
         data_lay.addStretch(1)
-        self.grid.addWidget(data_card, 2, 0)
+        self.grid.addWidget(data_card, 3, 0)
 
         # 关于
         about_card, about = self._section("info", "关于", "TonyDash学习终端 · 课表 / 考试 / 待办")
@@ -230,12 +246,12 @@ class SettingsPage(QWidget):
             theme.C_SUB,
         )
         about.addWidget(version)
-        self.grid.addWidget(about_card, 2, 1)
+        self.grid.addWidget(about_card, 3, 1)
 
         # 鸣谢名单（设置页最下方）
         self.credits_card = CreditsCard(self)
-        self.grid.addWidget(self.credits_card, 3, 0, 1, 2)
-        self.grid.setRowStretch(4, 1)
+        self.grid.addWidget(self.credits_card, 4, 0, 1, 2)
+        self.grid.setRowStretch(5, 1)
 
     def _emit_signal(self, signal):
         def run():
@@ -262,6 +278,7 @@ class SettingsPage(QWidget):
         self.motion_switch.setChecked(s.reduce_motion)
         self.motion_switch.blockSignals(False)
         self.path_label.setText(f"数据文件：{core.data_path()}")
+        self._refresh_autostart()
         self._rebuild_periods()
 
     # -- 学期
@@ -313,6 +330,7 @@ class SettingsPage(QWidget):
             picker.apply_theme()
         # 设置页是「不重建、只 sync_theme」的页面，写死过颜色的标签要在这里重刷
         widgets.refresh_themed(self)
+        self._paint_autostart_hint(getattr(self, "_autostart_error", ""))
         if hasattr(self, "header"):
             self.header.sync_theme()
 
@@ -338,6 +356,56 @@ class SettingsPage(QWidget):
             return
         self.data.settings.reduce_motion = bool(checked)
         self.changed.emit()
+
+    # -- 系统（开机自动启动）
+    def _on_autostart(self, checked: bool):
+        """开关直接落到 Windows 启动项（注册表），注册表是唯一事实来源。
+
+        写失败必须把开关拨回去 —— 界面显示「开」而系统里其实没有，
+        是比「没开」更糟的欺骗。
+        """
+        ok, why = autostart.set_enabled(bool(checked))
+        # 无论成功还是失败，开关都要显式同步到「系统里的真实状态」。
+        # 失败时拨回去；成功时也拨到目标值（避免「点了没反应」）。
+        self.autostart_switch.blockSignals(True)
+        self.autostart_switch.setChecked(bool(checked) if ok else not bool(checked))
+        self.autostart_switch.blockSignals(False)
+        if not ok:
+            self._paint_autostart_hint(why)
+            return
+        self._paint_autostart_hint("")
+
+    def _refresh_autostart(self):
+        """按注册表里的真实状态刷新开关与说明。"""
+        enabled = autostart.is_enabled()
+        self.autostart_switch.blockSignals(True)
+        self.autostart_switch.setChecked(enabled)
+        self.autostart_switch.blockSignals(False)
+        self._paint_autostart_hint("")
+
+    def _paint_autostart_hint(self, error: str = ""):
+        """刷新开关下方的说明文字。error 非空时显示红色失败原因。"""
+        if not hasattr(self, "autostart_hint"):
+            return
+        self._autostart_error = error
+        if error:
+            self.autostart_hint.setText(error)
+            self.autostart_hint.setStyleSheet(
+                f"color: {theme.C_RED}; background: transparent;")
+            return
+        if autostart.is_enabled():
+            cmd = autostart.current_command()
+            how = autostart.mechanism()
+            if how == "注册表启动项":
+                text = (f"已登记到 Windows 启动项：{cmd}"
+                        "（本机有安全软件把启动项搬到了禁用区，建议改用启动文件夹方式）")
+            else:
+                text = f"已设置开机自启：{cmd}"
+        else:
+            text = "关闭时不会随 Windows 启动；随时可在「任务管理器 → 启动应用」里改。"
+        self.autostart_hint.setText(text)
+        self.autostart_hint.setStyleSheet(
+            f"color: {theme.C_SUB}; background: transparent;")
 
     # -- 作息
     def _rebuild_periods(self):

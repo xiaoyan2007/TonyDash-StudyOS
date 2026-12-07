@@ -40,7 +40,7 @@ VIAddVersionKey "LegalCopyright" "© 2026 xiaoyan2007"
 !define MUI_WELCOMEPAGE_TITLE "欢迎安装 ${APP_NAME}"
 !define MUI_WELCOMEPAGE_TEXT "本向导将把 ${APP_NAME} ${APP_VERSION} 安装到你的电脑。$\r$\n$\r$\n安装包已内置 Python、Qt 与运行库，目标电脑不需要另外安装 Python 或开发环境。$\r$\n$\r$\n点击“下一步”继续。"
 !define MUI_LICENSEPAGE_TEXT_TOP "请阅读以下用户协议。继续安装表示你接受协议内容。"
-!define MUI_COMPONENTSPAGE_TEXT_TOP "请选择要创建的快捷方式与启动选项。"
+!define MUI_COMPONENTSPAGE_TEXT_TOP "请选择要创建的快捷方式与启动选项。两项都可以随时更改。"
 !define MUI_DIRECTORYPAGE_TEXT_TOP "请选择 ${APP_NAME} 的安装位置。"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "运行 ${APP_NAME}"
@@ -167,11 +167,12 @@ Section "TonyDash学习终端（必需）" SecMain
   File /oname=README.md "${APP_README}"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
+  ; 开始菜单里的快捷方式总是创建（卸载入口也在里面）。
+  ; 桌面快捷方式与开机自启由组件页上的两个可选 Section 决定，
+  ; 放在这里无条件做会让那两个勾选框变成摆设。
   CreateDirectory "$SMPROGRAMS\TonyDash学习终端"
   CreateShortCut "$SMPROGRAMS\TonyDash学习终端\TonyDash学习终端.lnk" "$INSTDIR\${APP_EXE}"
   CreateShortCut "$SMPROGRAMS\TonyDash学习终端\卸载 TonyDash学习终端.lnk" "$INSTDIR\Uninstall.exe"
-  CreateShortCut "$DESKTOP\TonyDash学习终端.lnk" "$INSTDIR\${APP_EXE}"
-  WriteRegStr HKCU64 "Software\Microsoft\Windows\CurrentVersion\Run" "TonyDash学习终端" '"$INSTDIR\${APP_EXE}"'
 
   WriteRegStr HKCU64 "${OLD_KEY}" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU64 "${UNINST_KEY}" "DisplayName" "${APP_NAME} ${APP_VERSION}"
@@ -185,28 +186,42 @@ SectionEnd
 
 Section "创建桌面快捷方式" SecDesktop
   CreateShortCut "$DESKTOP\TonyDash学习终端.lnk" "$INSTDIR\${APP_EXE}"
+  DetailPrint "已在桌面创建 TonyDash学习终端 快捷方式。"
 SectionEnd
 
-Section "开机自动启动（推荐）" SecStartup
-  WriteRegStr HKCU64 "Software\Microsoft\Windows\CurrentVersion\Run" "TonyDash学习终端" '"$INSTDIR\${APP_EXE}"'
+; 开机自动启动默认**不勾**：替用户决定开机就跑，既拖慢开机也让人不安。
+;
+; 实现方式：往「启动」文件夹里放一个快捷方式（$SMPROGRAMS\Startup 就是
+; 当前用户的启动文件夹）。
+; 为什么不用注册表 Run 键 —— 实测联想电脑管家会把刚写进 Run 键的条目
+; 挪到 Run\LenovoDisabled 并加上 rem| 前缀（＝禁用），开机根本不会启动，
+; 而界面上开关还是开着的。启动文件夹里的快捷方式不会被它动。
+; 与软件内设置页的「开机自动启动」开关用的是同一个文件，两边状态一致。
+;
+; /o = 可选项且默认不勾选。
+Section /o "开机自动启动" SecStartup
+  CreateShortCut "$SMPROGRAMS\Startup\TonyDash学习终端.lnk" "$INSTDIR\${APP_EXE}"
+  DetailPrint "已设置开机自动启动（当前用户）。"
 SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMain} "安装 TonyDash学习终端及运行所需组件（约 46 MB）。"
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "在桌面创建 TonyDash学习终端快捷方式。"
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecStartup} "登录 Windows 时自动启动 TonyDash学习终端，默认开启。"
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "在桌面创建 TonyDash学习终端快捷方式。（默认勾选）"
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecStartup} "登录 Windows 时自动启动 TonyDash学习终端。（默认不勾选，可稍后在软件设置里开启）"
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Function .onInstSuccess
-  IfSilent done
-  ; 升级时如果用户取消勾选，清理旧的快捷方式与自启项
+  ; 升级安装时用户可能取消勾选 ⇒ 旧版本留下的痕迹要清掉，
+  ; 否则「界面说不装、桌面上却有」这种不一致最让人困惑。
+  ; 静默安装（/S）也要处理，所以这里不能用 IfSilent 跳过。
   ${IfNot} ${SectionIsSelected} ${SecDesktop}
     Delete "$DESKTOP\TonyDash学习终端.lnk"
   ${EndIf}
   ${IfNot} ${SectionIsSelected} ${SecStartup}
+    Delete "$SMPROGRAMS\Startup\TonyDash学习终端.lnk"
+    ; 旧版本用的是注册表 Run 键，顺手清掉，免得留下一个指向旧目录的启动项。
     DeleteRegValue HKCU64 "Software\Microsoft\Windows\CurrentVersion\Run" "TonyDash学习终端"
   ${EndIf}
-  done:
 FunctionEnd
 
 Section "Uninstall"
@@ -214,6 +229,8 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\TonyDash学习终端\TonyDash学习终端.lnk"
   Delete "$SMPROGRAMS\TonyDash学习终端\卸载 TonyDash学习终端.lnk"
   RMDir "$SMPROGRAMS\TonyDash学习终端"
+  ; 卸载必须把开机自启项一起清掉，否则会留下一个指向已删文件的启动项
+  Delete "$SMPROGRAMS\Startup\TonyDash学习终端.lnk"
   DeleteRegValue HKCU64 "Software\Microsoft\Windows\CurrentVersion\Run" "TonyDash学习终端"
   DeleteRegKey HKCU64 "${UNINST_KEY}"
   DeleteRegKey HKCU64 "${OLD_KEY}"
