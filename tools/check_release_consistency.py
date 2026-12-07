@@ -33,6 +33,8 @@ ABOUT = ROOT / "campus_planner" / "about_dialogs.py"
 SETTINGS = ROOT / "campus_planner" / "pages" / "settings.py"
 NSIS = ROOT / "installer" / "TonyDash.nsi"
 EULA_MAKER = ROOT / "installer" / "make_eula.py"
+EULA_TXT = ROOT / "installer" / "EULA.txt"
+EULA_RTF = ROOT / "installer" / "EULA.rtf"
 UPDATE_LOG_DIR = ROOT / "update log"
 RELEASE_DIR = ROOT / "release"
 
@@ -150,10 +152,23 @@ def check_source(ck: Checker) -> tuple[str, str, str]:
     ck.check(nsi.startswith("\ufeff"), "nsi 仍是 UTF-8 带 BOM（NSIS 读中文必需）",
              "BOM 丢了，makensis 会报 Bad text encoding")
 
-    eula = read(EULA_MAKER)
+    # 用户协议：正文真源是 campus_planner/eula.py（版本与日期从 core 取），
+    # 这里核对**生成产物** installer/EULA.txt 是不是最新的。
+    eula = read(EULA_TXT)
     ck.check(f"版本：{version}" in eula, "用户协议正文版本号一致")
     ck.check(f"更新日期：{date}" in eula, "用户协议正文更新日期一致",
-             "sync_version 只同步「版本：」行，日期要手改")
+             "重新生成协议：py installer/make_eula.py")
+    ck.check(eula.startswith("\ufeff"), "EULA.txt 仍是 UTF-8 带 BOM（记事本中文不乱码）")
+    ck.check(EULA_RTF.is_file(), "EULA.rtf 存在（NSIS 协议页读它）")
+    try:
+        from campus_planner import eula as eula_mod
+
+        ck.check(
+            "\n".join(eula_mod.lines()) + "\n" == eula.replace("\ufeff", "", 1),
+            "EULA.txt 与协议正文一致（重新生成：py installer/make_eula.py）",
+        )
+    except Exception as exc:  # noqa: BLE001 - 检查器不该因导入失败而崩
+        ck.fail("协议正文模块可导入", str(exc))
 
     # ---- 同步脚本自检 ----
     from installer import sync_version  # noqa: PLC0415

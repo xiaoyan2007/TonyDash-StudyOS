@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
     QTextBrowser, QVBoxLayout, QWidget,
 )
 
-from . import changelog, core, theme, widgets
+from . import changelog, core, eula, theme, widgets
 
 
 def _esc(text: str) -> str:
@@ -152,6 +152,54 @@ class ChangelogDialog(widgets.GlassDialog):
         self.resize(676, 660)
 
 
+class EulaDialog(widgets.GlassDialog):
+    """软件内的用户协议弹窗。
+
+    正文与安装包协议页**同一份**（``campus_planner/eula.py``），
+    版本号与更新日期从 ``core`` 取，不会两边不一致。
+    """
+
+    def __init__(self, parent=None):
+        super().__init__(
+            parent, width=620, title="用户协议",
+            subtitle=f"{core.APP_NAME} · 版本 {core.APP_VERSION} · 更新于 {core.APP_RELEASE_DATE}",
+            icon="info",
+        )
+        browser = QTextBrowser(self.body)
+        browser.setOpenExternalLinks(True)
+        browser.setMinimumHeight(496)
+        browser.setStyleSheet("QTextBrowser { background: transparent; border: none; }")
+        browser.setHtml(eula.html(self._css()))
+        self.browser = browser
+        self.body_layout.addWidget(browser)
+        self.add_footer_stretch()
+        ok = widgets.AppButton("我已阅读", None, "primary", "md")
+        ok.clicked.connect(self.accept)
+        self.add_footer(ok, stretch_before=False)
+        self.setMinimumHeight(660)
+        self.resize(676, 660)
+
+    def _css(self) -> str:
+        """跟随主题的排版与配色。"""
+        text = theme.C_TEXT
+        sub = theme.C_SUB
+        return (
+            'body { font-family: "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; }'
+            f"h1.eula-title {{ font-size: 15pt; color: {text}; margin: 0 0 2px 0; }}"
+            f"p.eula-meta {{ color: {sub}; font-size: 9.5pt; margin: 0 0 10px 0; }}"
+            f"p.eula-intro {{ color: {text}; font-size: 10.5pt; line-height: 1.7; margin: 0 0 6px 0; }}"
+            f"h2.eula-h2 {{ font-size: 12.5pt; color: {theme.C_BLUE}; margin: 14px 0 4px 0; }}"
+            f"ol.eula-list {{ margin: 2px 0 6px 0; padding-left: 20px; }}"
+            f"li {{ color: {text}; font-size: 10.5pt; line-height: 1.7; margin: 3px 0; }}"
+            f"p.eula-closing {{ color: {sub}; font-size: 10pt; margin-top: 14px; }}"
+        )
+
+    def refresh_theme(self) -> None:
+        """切主题时重刷正文配色（弹窗不随主窗口重建）。"""
+        if getattr(self, "browser", None) is not None:
+            self.browser.setHtml(eula.html(self._css()))
+
+
 class AboutDialog(widgets.GlassDialog):
     def __init__(self, parent=None):
         super().__init__(parent, width=486, title="关于 TonyDash", icon="info")
@@ -240,9 +288,12 @@ class AboutDialog(widgets.GlassDialog):
         self.add_footer_stretch()
         log_btn = widgets.AppButton("查看完整更新日志", None, "white", "md")
         log_btn.clicked.connect(self._show_changelog)
+        eula_btn = widgets.AppButton("用户协议", None, "white", "md")
+        eula_btn.clicked.connect(self._show_eula)
         ok = widgets.AppButton("好的", None, "primary", "md")
         ok.clicked.connect(self.accept)
         self.add_footer(log_btn, stretch_before=False)
+        self.add_footer(eula_btn, stretch_before=False)
         self.add_footer(ok, stretch_before=False)
         # 顶层窗口默认高度会被限制在屏幕的 2/3，内容比这高时 Qt 会把卡片压扁、
         # 文字被裁掉。这里显式按内容最小高度撑开（屏幕放不下时再退回可用高度）。
@@ -255,6 +306,9 @@ class AboutDialog(widgets.GlassDialog):
 
     def _show_changelog(self):
         ChangelogDialog(self.parent()).exec()
+
+    def _show_eula(self):
+        EulaDialog(self.parent()).exec()
 
 
 class TaskHistoryDialog(widgets.GlassDialog):

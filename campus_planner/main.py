@@ -23,7 +23,7 @@ from . import (
     core, dialogs, ocr_download_ui, onboarding, schedule_import, theme,
     tooltip_fix, widgets,
 )
-from .about_dialogs import AboutDialog
+from .about_dialogs import AboutDialog, EulaDialog
 from .pages import exams, home, schedule, settings, todo, wordbook
 
 
@@ -380,6 +380,7 @@ class MainWindow(QWidget):
             page.open_dir.connect(self.open_data_dir)
             page.about_requested.connect(self.show_about)
             page.guide_requested.connect(lambda: self.start_onboarding(force=True))
+            page.eula_requested.connect(self.show_eula)
             page.theme_requested.connect(self.set_theme_mode)
 
     def _apply_page_data(self, index: int, page) -> None:
@@ -934,6 +935,9 @@ class MainWindow(QWidget):
 
     def show_about(self):
         AboutDialog(self).exec()
+
+    def show_eula(self):
+        EulaDialog(self).exec()
 
     def _on_week(self, week: int):
         """切换周次。

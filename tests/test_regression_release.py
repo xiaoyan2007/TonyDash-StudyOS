@@ -110,10 +110,33 @@ class TestInstallerArtefacts(unittest.TestCase):
         self.assertTrue(raw.startswith(b"\xef\xbb\xbf"), "nsi 丢了 UTF-8 BOM")
 
     def test_eula_has_current_version_and_date(self):
-        text = (ROOT / "installer" / "make_eula.py").read_text(encoding="utf-8")
+        """安装包协议页用的 ``EULA.txt`` 必须带当前版本号与更新日期。
+
+        正文真源是 ``campus_planner/eula.py``，日期从 ``core`` 取，
+        **不再需要手改**；这里查的是生成产物。
+        """
+        text = (ROOT / "installer" / "EULA.txt").read_text(encoding="utf-8-sig")
         self.assertIn(f"版本：{core.APP_VERSION}", text)
         self.assertIn(f"更新日期：{core.APP_RELEASE_DATE}", text,
-                      "用户协议里的更新日期没跟着走")
+                      "用户协议里的更新日期没跟着走，重新生成：py installer/make_eula.py")
+
+    def test_eula_products_are_up_to_date(self):
+        """协议产物必须与正文一致（否则安装包里还是旧协议）。"""
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "make_eula", ROOT / "installer" / "make_eula.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        text, rtf = module.render()
+        actual_txt = (ROOT / "installer" / "EULA.txt").read_text(
+            encoding="utf-8-sig", newline="")
+        actual_rtf = (ROOT / "installer" / "EULA.rtf").read_text(
+            encoding="ascii", newline="")
+        self.assertEqual(actual_txt, text,
+                         "EULA.txt 与正文不一致，重新生成：py installer/make_eula.py")
+        self.assertEqual(actual_rtf, rtf,
+                         "EULA.rtf 与正文不一致，重新生成：py installer/make_eula.py")
 
     def test_sync_check_passes(self):
         import contextlib

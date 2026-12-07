@@ -159,7 +159,7 @@ py tools/check_release_consistency.py
 - 应用内更新日志：首项版本号 / 日期与真源一致、有内容分类、无重复版本、有标题与 slogan；
 - `update log/<版本后缀>.txt`：存在、首行含版本号、第二行含日期、内容不是空壳；
 - `installer/TonyDash.nsi`：`APP_VERSION` / `APP_EXE` / `OutFile` 三个宏一致，**且仍是 UTF-8 带 BOM**；
-- `installer/make_eula.py`：正文「版本：」「更新日期：」两行都对；
+- `installer/EULA.txt` / `installer/EULA.rtf`：与 `campus_planner/eula.py` 的正文一致，含当前版本与日期；
 - `installer/sync_version.py --check` 通过；
 - `README.md` / `success.md`：提到当前版本号与日期，测试数量与实际一致。
 
@@ -173,14 +173,22 @@ py tools/check_release_consistency.py
 py installer/sync_version.py
 ```
 
-它把 `core.APP_VERSION` 写进 `installer/TonyDash.nsi`（注释行 / `APP_VERSION` / `APP_EXE` / `APP_SRC` / `OutFile` / `VIProductVersion` / 两个 `VIAddVersionKey`）和 `installer/make_eula.py` 的「版本：」行。
+它把 `core.APP_VERSION` 写进 `installer/TonyDash.nsi`（注释行 / `APP_VERSION` / `APP_EXE` / `APP_SRC` / `OutFile` / `VIProductVersion` / 两个 `VIAddVersionKey`）。
 脚本用 `newline=""` 读写，保留原换行符。
 
-**但它不管「更新日期」** —— `installer/make_eula.py` 里的 `更新日期：2026-11-05` 这一行要**手改**，否则用户协议里写的还是上一个版本的日子。改完重新生成：
+**用户协议不用手改了**（2026-12-07 起）：协议正文搬到了 `campus_planner/eula.py`，
+「版本：」「更新日期：」两行在调用时从 `core.APP_VERSION` / `core.APP_RELEASE_DATE`
+直接取。发版时重新生成产物即可：
 
 ```bat
 py installer/make_eula.py
 ```
+
+产物与正文是否一致，用 `py installer/make_eula.py --check` 确认。
+
+**协议正文改了也要重新生成** —— 新增功能（新的联网行为、新的系统权限、
+新的第三方组件）时要同步改 `campus_planner/eula.py` 的 `SECTIONS`，
+否则安装包里还是旧协议。
 
 ### 5.5 目检
 
@@ -263,7 +271,7 @@ git 提交**必须显式列路径** —— `git add -A` 会遍历 `backup/` / `d
 - [ ] `py tools/check_release_consistency.py` 退出码 0
 - [ ] 启动画面 / 关于对话框 / 设置页：版本号与更新日期都对得上 `core.py`
 - [ ] 应用内更新日志首项是当前版本；`update log/<版本后缀>.txt` 已生成
-- [ ] `py installer/sync_version.py --check` 通过；用户协议里的「更新日期」已手改
+- [ ] `py installer/sync_version.py --check` 通过；`py installer/make_eula.py --check` 通过（协议产物与正文一致）
 - [ ] `release/` 下有 onedir 目录 + Setup.exe + zip；沙箱 APPDATA 跑 exe `--selftest` 是 `EXIT=0`
 - [ ] `py tools/check_release_consistency.py --artifacts` 退出码 0
 - [ ] `py backup.py final-<版本后缀>` 已执行；改动已提交
@@ -288,7 +296,7 @@ git 提交**必须显式列路径** —— `git add -A` 会遍历 `backup/` / `d
 | 症状 | 原因 | 处理 |
 |---|---|---|
 | 界面是新版本、安装包还是旧版本 | 忘了 `py installer/sync_version.py` | 跑该脚本，再 `--check` 确认 |
-| 用户协议里的日期还是旧的 | `sync_version` 只同步「版本：」行 | 手改 `installer/make_eula.py` 的「更新日期：」行并重新生成 |
+| 用户协议里的日期还是旧的 | 协议产物没重新生成 | 跑 `py installer/make_eula.py`；正文本身在 `campus_planner/eula.py`，版本与日期自动跟随 |
 | git 里整个文件显示全量改动 | 用 `Path.write_text` 写回，Windows 上 CRLF 被改成 LF | 用 `open(..., newline="")` 读写；或 `git diff --ignore-cr-at-eol` 确认真实改动 |
 | `makensis` 报 "Bad text encoding" | nsi 丢了 UTF-8 BOM | 恢复 BOM 后再打包 |
 | 包体积暴涨到 178 MB+ | 打包时 `campus_planner/_data/` 没移走 | 移走 `_data` 再打包，打完移回 |
@@ -307,6 +315,6 @@ git 提交**必须显式列路径** —— `git add -A` 会遍历 `backup/` / `d
 | `campus_planner/changelog.py` | 应用内更新日志数据源（`Release` / `RELEASES` / `TAG_COLORS`） |
 | `update log/` | 每版本一个 txt，由 `changelog.release_plain_text` 生成 |
 | `installer/sync_version.py` | 版本号同步到 nsi 与用户协议（真源 = `core.APP_VERSION`） |
-| `installer/make_eula.py` | 用户协议正文（「版本：」「更新日期：」两行在此） |
+| `campus_planner/eula.py` | **用户协议正文真源**（版本与日期从 `core` 取）；`installer/make_eula.py` 只负责生成产物 |
 | `installer/TonyDash.nsi` | NSIS 安装脚本（UTF-8 带 BOM） |
 | `campus_planner/splash.py` / `about_dialogs.py` / `pages/settings.py` | 三处显示版本号与更新日期的界面 |

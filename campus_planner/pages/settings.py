@@ -25,6 +25,7 @@ class SettingsPage(QWidget):
     open_dir = Signal()
     about_requested = Signal()
     guide_requested = Signal()
+    eula_requested = Signal()
     theme_requested = Signal(str)
 
     def __init__(self, parent=None):
@@ -238,6 +239,9 @@ class SettingsPage(QWidget):
         guide_btn = widgets.AppButton("重新查看上手引导", "spark", "soft", "sm")
         guide_btn.clicked.connect(self.guide_requested.emit)
         btn_row.addWidget(guide_btn)
+        eula_btn = widgets.AppButton("用户协议", "info", "soft", "sm")
+        eula_btn.clicked.connect(self.eula_requested.emit)
+        btn_row.addWidget(eula_btn)
         btn_row.addStretch(1)
         about.addLayout(btn_row)
         version = widgets.label(

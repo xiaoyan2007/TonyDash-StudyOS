@@ -113,8 +113,16 @@ def render_nsis(version: str, original: str) -> str:
 
 
 def render_eula(version: str, original: str) -> str:
-    """把协议正文里的版本行换成新版本。"""
-    return _sub_line(original, r"^版本：[^\r\n]*", f"版本：{version}")
+    """协议正文里的版本行 —— **现在不用改了**。
+
+    协议正文搬到了 ``campus_planner/eula.py``，那里的「版本：」「更新日期：」
+    两行在调用时从 ``core.APP_VERSION`` / ``core.APP_RELEASE_DATE`` 直接取，
+    不再是硬编码的字符串，所以本函数**原样返回**。
+
+    保留这个函数是为了不打断既有调用方与测试；发版时只需要跑
+    ``py installer/make_eula.py`` 重新生成 ``EULA.txt`` / ``EULA.rtf``。
+    """
+    return original
 
 
 def sync(check: bool = False) -> int:

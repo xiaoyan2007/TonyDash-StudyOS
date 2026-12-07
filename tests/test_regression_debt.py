@@ -85,17 +85,27 @@ class TestVersionSingleSource(unittest.TestCase):
 
         当年用 ``Path.write_text`` 写回，Windows 上 CRLF 被统一成 LF，
         git 里整个文件显示成全量改动。
+
+        协议正文搬到 ``campus_planner/eula.py`` 后，``render_eula`` 不再改
+        任何东西（版本与日期在调用时从 ``core`` 取），但**换行符必须原样
+        保留**这一点仍然要守住 —— 后面别处还要复用这个读写套路。
         """
         sample = "line1\r\nline2\r\n版本：Beta 1.0\r\n"
         out = sync_version.render_eula("Beta 2.0", sample)
-        self.assertIn("版本：Beta 2.0", out)
+        self.assertEqual(out, sample)
         self.assertEqual(out.count("\r\n"), 3)
 
     def test_eula_version_matches(self):
-        """协议正文里的版本号也要跟着走。"""
+        """协议正文里的版本号也要跟着走。
+
+        正文真源现在是 ``campus_planner/eula.py`` —— 版本与日期在调用时从
+        ``core`` 取，所以这里查的是**渲染结果**，不是源码里的字面量。
+        """
+        from campus_planner import eula
+
         version = sync_version.app_version()
-        eula = sync_version._read(sync_version.EULA)
-        self.assertIn(f"版本：{version}", eula)
+        self.assertIn(f"版本：{version}", eula.text())
+        self.assertIn(f"更新日期：{core.APP_RELEASE_DATE}", eula.text())
 
 
 class TestBackupPicksCurrentSetup(unittest.TestCase):
