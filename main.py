@@ -9,7 +9,8 @@ from pathlib import Path
 def main() -> int:
     selftest = "--selftest" in sys.argv
     ocr_selftest = "--ocr-selftest" in sys.argv
-    if selftest or ocr_selftest:
+    autostart_selftest = "--autostart-selftest" in sys.argv
+    if selftest or ocr_selftest or autostart_selftest:
         # 无显示环境下的打包自检：离屏渲染一帧，确认资源与依赖完整。
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -30,6 +31,32 @@ def main() -> int:
     theme.apply_global_qss(force=True)
 
     window = MainWindow()
+
+    if autostart_selftest:
+        # 开机自启自检：真开一次 → 读回快捷方式指向 → 真关一次 → 确认删干净。
+        # 打包环境（frozen）和开发环境走的分支不同，必须在打包版里验。
+        from campus_planner import autostart
+
+        print(f"mechanism-before={autostart.mechanism() or 'none'}")
+        print(f"frozen={getattr(sys, 'frozen', False)}")
+        print(f"launch={autostart.launch_command()}")
+
+        ok_on, why_on = autostart.set_enabled(True)
+        print(f"enable={'OK' if ok_on else 'FAIL'} {why_on}")
+        print(f"mechanism-after={autostart.mechanism() or 'none'}")
+        target, args = autostart.shortcut_target()
+        print(f"shortcut-target={target}")
+        print(f"shortcut-args={args}")
+        target_exists = bool(target) and Path(target).exists()
+        print(f"shortcut-target-exists={target_exists}")
+
+        ok_off, why_off = autostart.set_enabled(False)
+        print(f"disable={'OK' if ok_off else 'FAIL'} {why_off}")
+        print(f"mechanism-final={autostart.mechanism() or 'none'}")
+
+        passed = ok_on and ok_off and target_exists and not autostart.is_enabled()
+        print(f"AUTOSTART-SELFTEST {'OK' if passed else 'FAIL'}")
+        return 0 if passed else 1
 
     if ocr_selftest:
         # OCR 组件链路自检：probe → activate → 进程内识别样例截图。
