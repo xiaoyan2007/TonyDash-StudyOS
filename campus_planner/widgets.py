@@ -424,10 +424,15 @@ class Switch(QAbstractButton):
         self._anim.setEndValue(1.0 if checked else 0.0)
         self._anim.start()
 
+    #: 槽的几何：高 14、左右各留 1px；圆直径 18，比槽高 4px，
+    #: 视觉上圆"骑"在槽上（这是 iOS 风格），但**圆心与槽心严格同心**。
+    TRACK = QRectF(1.0, 5.0, 40.0, 14.0)
+    KNOB = 18.0
+
     def paintEvent(self, event):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        track = QRectF(1, 4, 40, 16)
+        track = self.TRACK
         off = QColor(120, 120, 128, 85)
         on = QColor(theme.C_BLUE)
         col = QColor(
@@ -438,12 +443,18 @@ class Switch(QAbstractButton):
         )
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(col)
-        p.drawRoundedRect(track, 8, 8)
-        x = 3 + self._pos * 20
+        p.drawRoundedRect(track, track.height() / 2, track.height() / 2)
+        # 圆的行程：左端贴着槽左端内侧，右端贴着槽右端内侧，
+        # 两端各留 1px 余量，圆心始终落在槽的垂直中线上。
+        r = self.KNOB / 2
+        left = track.left() + r
+        right = track.right() - r
+        cx = left + (right - left) * self._pos
+        cy = track.center().y()
         p.setBrush(QColor(0, 0, 0, 28))
-        p.drawEllipse(QRectF(x, 5.5, 18, 18))
+        p.drawEllipse(QPointF(cx, cy + 1.0), r, r)
         p.setBrush(QColor(255, 255, 255))
-        p.drawEllipse(QRectF(x, 4, 18, 18))
+        p.drawEllipse(QPointF(cx, cy), r, r)
         p.end()
 
     def keyPressEvent(self, event):
@@ -656,10 +667,14 @@ class SmoothSlider(QSlider):
         self.update()
         super().leaveEvent(event)
 
+    #: 槽高 8px、圆直径 18px —— 圆略大于槽但圆心与槽心严格同心。
+    TRACK_H = 8.0
+    KNOB = 18.0
+
     def paintEvent(self, event):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        h = 6.0
+        h = self.TRACK_H
         y = (self.height() - h) / 2
         w = self.width() - 2
         track = QRectF(1, y, w, h)
@@ -667,14 +682,22 @@ class SmoothSlider(QSlider):
         p.setBrush(QColor(*theme.tokens()["card_border"][:3], 46)
                    if theme.MODE == "light" else QColor(255, 255, 255, 46))
         p.drawRoundedRect(track, h / 2, h / 2)
-        fill_w = max(h, w * self._pos)
+        # 圆的行程由**轨道**决定，不再用填充宽度当圆心 ——
+        # 旧实现 cx = 1 + fill_w，滑到最右时圆心跑到轨道右端之外，
+        # 圆直接挂在滑槽外面。填充宽度只用来画蓝色那一段。
+        r = self.KNOB / 2
+        left = track.left() + r
+        right = track.right() - r
+        cx = left + (right - left) * self._pos
+        cy = track.center().y()
+        # 蓝色填充画到圆心为止，末端被圆盖住，看起来是"填充到圆"。
+        fill_w = max(h, (cx - track.left()) + h / 2)
         p.setBrush(QColor(theme.C_BLUE))
-        p.drawRoundedRect(QRectF(1, y, fill_w, h), h / 2, h / 2)
-        knob_r = 10.0 if self._hover or self.isSliderDown() else 9.0
-        cx = 1 + fill_w
+        p.drawRoundedRect(QRectF(track.left(), y, fill_w, h), h / 2, h / 2)
+        knob_r = r + (1.0 if self._hover or self.isSliderDown() else 0.0)
         p.setBrush(QColor(255, 255, 255))
         p.setPen(QPen(QColor(theme.C_BLUE), 2))
-        p.drawEllipse(QPointF(cx, y + h / 2), knob_r, knob_r)
+        p.drawEllipse(QPointF(cx, cy), knob_r, knob_r)
         p.end()
 
 

@@ -574,19 +574,21 @@ QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
     width: 0px;
 }
 QSlider::groove:horizontal {
-    height: 6px;
+    height: 8px;
     background: $GROOVE;
-    border-radius: 3px;
+    border-radius: 4px;
 }
 QSlider::sub-page:horizontal {
     background: $BLUE;
-    border-radius: 3px;
+    border-radius: 4px;
 }
 QSlider::handle:horizontal {
-    width: 20px;
-    height: 20px;
-    margin: -7px 0;
-    border-radius: 10px;
+    width: 18px;
+    height: 18px;
+    /* 负 margin 会把 groove 撑开并让 handle 相对槽心下移（实测低 2px）。
+       这里让 handle 与 groove 等高、用 -5px 上下撑开，圆心正好落在槽心上。 */
+    margin: -5px 0;
+    border-radius: 9px;
     background: #FFFFFF;
     border: 2px solid $BLUE;
 }

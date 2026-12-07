@@ -11,18 +11,18 @@ r"""开机自动启动。
     而界面上开关还是「开着的」。
 
     写进启动文件夹的快捷方式不会被管家软件动（本机实测 30 秒后仍在原位），
-    所以它才是可靠的那一个。注册表那条退居备用：万一目标机器上 PowerShell
-    不可用，至少还有一条能用的路子。
+    所以它才是可靠的那一个。注册表那条退居备用：万一 COM 建快捷方式失败，
+    至少还有一条能用的路子。
 
 两种机制都不需要管理员权限，都只动当前用户，卸载时删掉即可，不留痕迹。
 """
 from __future__ import annotations
 
 import os
-import shutil
-import subprocess
 import sys
 from pathlib import Path
+
+from . import core, lnk
 
 #: 备用机制的注册表路径（当前用户级）。
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
@@ -84,76 +84,30 @@ def launch_command() -> str:
     return f'"{exe}" {args}'.strip()
 
 
-# ---------------------------------------------------------------- PowerShell
-
-
-def _powershell() -> str | None:
-    for name in ("powershell", "pwsh"):
-        found = shutil.which(name)
-        if found:
-            return found
-    return None
-
-
-def _run_powershell(script: str, timeout: float = 25.0) -> tuple[bool, str]:
-    """跑一段 PowerShell，返回 ``(是否成功, 输出)``。
-
-    用 ``CREATE_NO_WINDOW`` 避免弹一个黑框；不依赖 PowerShell 执行策略
-    （``-Command`` 传的是内联命令，不受 Restricted 策略影响）。
-    """
-    exe = _powershell()
-    if not exe:
-        return False, "系统里找不到 PowerShell。"
-    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    try:
-        proc = subprocess.run(
-            [exe, "-NoProfile", "-NonInteractive", "-Command", script],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=timeout,
-            creationflags=flags,
-        )
-    except (OSError, subprocess.SubprocessError) as exc:
-        return False, f"调用 PowerShell 失败：{exc}"
-    if proc.returncode != 0:
-        detail = (proc.stderr or proc.stdout or "").strip()
-        return False, f"PowerShell 执行失败：{detail}"
-    return True, (proc.stdout or "").strip()
-
-
-def _ps_quote(text: str) -> str:
-    """把字符串安全地嵌进 PowerShell 单引号字符串里。"""
-    return "'" + str(text).replace("'", "''") + "'"
-
-
 # ---------------------------------------------------------------- 快捷方式
 
 
 def create_shortcut() -> tuple[bool, str]:
-    """在启动文件夹里创建快捷方式（主机制）。"""
+    """在启动文件夹里创建快捷方式（主机制）。
+
+    直接走 COM（``campus_planner/lnk.py``），**不起 PowerShell** ——
+    PowerShell 冷启动就要 1.4 秒，而这个开关是在 GUI 主线程上点的，
+    用户会直接把它当成卡死。
+    """
     if not _is_windows():
         return False, "当前系统不是 Windows，开机自动启动不可用。"
     target = shortcut_path()
     exe, args, workdir = launch_target()
-    script = (
-        "$ErrorActionPreference = 'Stop';"
-        f"$dir = {_ps_quote(str(target.parent))};"
-        "if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null };"
-        "$OutputEncoding = [Console]::OutputEncoding = [System.Text.Encoding]::UTF8;"
-        "$s = New-Object -ComObject WScript.Shell;"
-        f"$l = $s.CreateShortcut({_ps_quote(str(target))});"
-        f"$l.TargetPath = {_ps_quote(exe)};"
-        f"$l.Arguments = {_ps_quote(args)};"
-        f"$l.WorkingDirectory = {_ps_quote(workdir)};"
-        "$l.WindowStyle = 7;"
-        "$l.Save();"
-        "Write-Output 'ok';"
-    )
-    ok, out = _run_powershell(script)
-    if not ok:
-        return False, out
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        return False, f"创建启动文件夹失败：{exc}"
+    try:
+        lnk.write(target, exe, arguments=args, working_dir=workdir,
+                  description=f"{core.APP_NAME} 开机自启",
+                  window_style=lnk.SW_SHOW_MINIMIZED)
+    except OSError as exc:
+        return False, f"创建启动快捷方式失败：{exc}"
     if not target.exists():
         return False, "快捷方式创建后没有找到文件，请检查启动文件夹权限。"
     return True, ""
@@ -171,20 +125,17 @@ def remove_shortcut() -> tuple[bool, str]:
 
 
 def shortcut_target() -> tuple[str, str]:
-    """读回快捷方式的目标与参数；读不到返回 ``("", "")``。"""
+    """读回快捷方式的目标与参数；读不到返回 ``("", "")``。
+
+    同样走 COM（几毫秒），不用 PowerShell（两秒）。
+    """
     target = shortcut_path()
     if not target.exists():
         return "", ""
-    script = (
-        "$OutputEncoding = [Console]::OutputEncoding = [System.Text.Encoding]::UTF8;"
-        "$s = New-Object -ComObject WScript.Shell;"
-        f"$l = $s.CreateShortcut({_ps_quote(str(target))});"
-        "Write-Output ($l.TargetPath + '||' + $l.Arguments);"
-    )
-    ok, out = _run_powershell(script)
-    if not ok or "||" not in out:
+    try:
+        exe, args, _workdir = lnk.read(target)
+    except OSError:
         return "", ""
-    exe, _, args = out.partition("||")
     return exe.strip(), args.strip()
 
 
@@ -241,7 +192,7 @@ def is_enabled() -> bool:
     """开机自启当前是否生效。
 
     以**启动文件夹里的快捷方式**为准（那是可靠的那个）；注册表那条
-    只作为 PowerShell 不可用时的兜底。
+    只作为 COM 建快捷方式失败时的兜底。
     """
     if not _is_windows():
         return False
