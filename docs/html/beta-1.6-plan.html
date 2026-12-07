@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Beta 1.6 开发计划：功能形态与体验 · TonyDash 学习终端</title>
+<style>
+:root {
+  --bg: #f6f8fc;
+  --panel: #ffffff;
+  --ink: #1b1d22;
+  --ink-soft: #55595f;
+  --ink-faint: #8a8f98;
+  --line: #e3e7ef;
+  --accent: #0a6cff;
+  --accent-soft: #e8f1ff;
+  --code-bg: #f2f4f8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161c;
+    --panel: #1b1e26;
+    --ink: #e8eaf0;
+    --ink-soft: #a8adb8;
+    --ink-faint: #767c88;
+    --line: #2a2f3a;
+    --accent: #5aa2ff;
+    --accent-soft: #1d2b42;
+    --code-bg: #232833;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.75 -apple-system, "Segoe UI", "Microsoft YaHei UI",
+        "PingFang SC", "Hiragino Sans GB", sans-serif;
+}
+.wrap { max-width: 960px; margin: 0 auto; padding: 40px 24px 96px; }
+header.top {
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  padding: 18px 24px;
+  position: sticky; top: 0; z-index: 10;
+}
+header.top .inner {
+  max-width: 960px; margin: 0 auto;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+header.top .brand { font-weight: 700; letter-spacing: .2px; }
+header.top nav { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+header.top nav a {
+  color: var(--ink-soft); text-decoration: none; font-size: 14px;
+  padding: 6px 10px; border-radius: 8px;
+}
+header.top nav a:hover { background: var(--accent-soft); color: var(--accent); }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.8em 0 .6em; }
+h1 { font-size: 1.9em; margin-top: .2em; }
+h2 {
+  font-size: 1.35em; padding-bottom: .3em;
+  border-bottom: 1px solid var(--line);
+}
+h3 { font-size: 1.1em; }
+p { margin: .9em 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 1.4em; }
+li { margin: .35em 0; }
+code {
+  background: var(--code-bg); padding: .12em .4em;
+  border-radius: 5px; font-size: .88em;
+  font-family: "Cascadia Mono", Consolas, monospace;
+}
+pre {
+  background: var(--code-bg); border: 1px solid var(--line);
+  border-radius: 10px; padding: 14px 16px; overflow-x: auto;
+}
+pre code { background: none; padding: 0; font-size: .86em; line-height: 1.6; }
+blockquote {
+  margin: 1em 0; padding: .6em 1em;
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft); border-radius: 0 8px 8px 0;
+}
+blockquote p { margin: .2em 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+.table-wrap { overflow-x: auto; margin: 1.2em 0; }
+table {
+  border-collapse: collapse; width: 100%; font-size: .94em;
+  background: var(--panel);
+}
+th, td {
+  border: 1px solid var(--line); padding: 8px 11px;
+  text-align: left; vertical-align: top;
+}
+th { background: var(--accent-soft); font-weight: 600; }
+tr:nth-child(even) td { background: color-mix(in srgb, var(--bg) 55%, transparent); }
+img { max-width: 100%; border-radius: 8px; }
+.meta { color: var(--ink-faint); font-size: 14px; margin-top: 8px; }
+.card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 18px 20px; margin: 14px 0;
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; background: var(--accent-soft);
+  color: var(--accent);
+}
+.tag-missing { background: #fff1e6; color: #b45309; }
+.tag-have { background: #e8f7ee; color: #147a43; }
+@media (prefers-color-scheme: dark) {
+  .tag-missing { background: #3a2a17; color: #f0b259; }
+  .tag-have { background: #16351f; color: #4ade80; }
+}
+.nav-toc {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px 18px; margin: 18px 0 26px;
+}
+.chk { display: grid; gap: 10px; }
+.chk-item {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 13px 16px;
+}
+.chk-item h4 {
+  margin: 0 0 5px; font-size: 1em;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.chk-item p { margin: .2em 0 0; color: var(--ink-soft); font-size: 14px; }
+.chk-item ul { margin: .4em 0 0; font-size: 14px; }
+.st {
+  font-size: 12px; font-weight: 600; padding: 2px 9px;
+  border-radius: 999px; white-space: nowrap;
+}
+.st-have { background: #e8f7ee; color: #147a43; }
+.st-part { background: #fff4e0; color: #9a5b00; }
+.st-no   { background: #fdecec; color: #a4262c; }
+.st-skip { background: #eceff4; color: #5b6472; }
+.idea {
+  background: var(--panel); border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 12px 0;
+}
+.idea h4 { margin: 0 0 6px; font-size: 1.02em; }
+.idea p { margin: .3em 0; color: var(--ink-soft); }
+.idea .shape { color: var(--ink); }
+.kv { color: var(--ink-faint); font-size: 13px; }
+@media (prefers-color-scheme: dark) {
+  .st-have { background: #16351f; color: #4ade80; }
+  .st-part { background: #3a2f17; color: #f0b259; }
+  .st-no   { background: #3d1f21; color: #fca5a5; }
+  .st-skip { background: #262b33; color: #9aa3b0; }
+}
+.nav-toc summary { cursor: pointer; font-weight: 600; }
+.nav-toc ol { margin: .6em 0 0; }
+footer {
+  margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
+  color: var(--ink-faint); font-size: 14px;
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="inner">
+  <span class="brand">TonyDash 学习终端</span>
+  <nav><a href="index.html">首页</a><a href="settings-checklist.html">设置页清单</a><a href="next-steps.html">后续开发思路</a><a href="beta-1.6-plan.html" aria-current="page">Beta 1.6 计划</a><a href="development-policy.html">开发约定</a><a href="roadmap-2026-11.html">现状与计划</a><a href="research-2026-11.html">竞品调研</a><a href="audit-2026-12.html">审计报告</a><a href="readme.html">README</a><a href="success.html">发布手册</a></nav>
+</div></header>
+<main class="wrap">
+<details class="nav-toc"><summary>本页目录</summary><ol><li><a href="#0-一句话定位">0. 一句话定位</a></li><li><a href="#1-本版要做的功能">1. 本版要做的功能</a></li><li><a href="#1-1-p0-课前提醒-最高频-最刚需-最不需要动脑">1.1 【P0】课前提醒 —— 最高频、最刚需、最不需要动脑</a></li><li><a href="#1-2-p0-考试提醒-多档-焦虑程度不同-档位就该不同">1.2 【P0】考试提醒（多档）—— 焦虑程度不同，档位就该不同</a></li><li><a href="#1-3-p0-开机自启-系统托盘徽标-不用点开就知道今天有事">1.3 【P0】开机自启 + 系统托盘徽标 —— 不用点开就知道今天有事</a></li><li><a href="#1-4-p1-免打扰时段-临时静音-让提醒不变成骚扰">1.4 【P1】免打扰时段 / 临时静音 —— 让提醒不变成骚扰</a></li><li><a href="#1-5-p1-待办截止提醒-让-今天要交的东西-不再靠记">1.5 【P1】待办截止提醒 —— 让「今天要交的东西」不再靠记</a></li><li><a href="#1-6-p1-桌面小组件-三行字-把软件钉在桌面上">1.6 【P1】桌面小组件 —— 三行字，把软件钉在桌面上</a></li><li><a href="#1-7-p1-考试安排粘贴解析-把已验证的导入卖点复刻到考试场景">1.7 【P1】考试安排粘贴解析 —— 把已验证的导入卖点复刻到考试场景</a></li><li><a href="#2-本版明确不做">2. 本版明确不做</a></li><li><a href="#3-交互形态的具体描述">3. 交互形态的具体描述</a></li><li><a href="#3-1-课前提醒到底怎么弹">3.1 课前提醒到底怎么弹</a></li><li><a href="#3-2-考试提醒的三档横幅长什么样">3.2 考试提醒的三档横幅长什么样</a></li><li><a href="#3-3-托盘徽标显示什么">3.3 托盘徽标显示什么</a></li><li><a href="#3-4-桌面小组件三行分别放什么">3.4 桌面小组件三行分别放什么</a></li><li><a href="#3-5-免打扰期间到点的提醒怎么办">3.5 免打扰期间到点的提醒怎么办</a></li><li><a href="#3-6-设置页怎么摆">3.6 设置页怎么摆</a></li><li><a href="#4-验收标准">4. 验收标准</a></li><li><a href="#4-1-课前提醒">4.1 课前提醒</a></li><li><a href="#4-2-考试提醒">4.2 考试提醒</a></li><li><a href="#4-3-托盘徽标与自启">4.3 托盘徽标与自启</a></li><li><a href="#4-4-待办提醒">4.4 待办提醒</a></li><li><a href="#4-5-桌面小组件">4.5 桌面小组件</a></li><li><a href="#4-6-考试安排粘贴解析">4.6 考试安排粘贴解析</a></li><li><a href="#4-7-全局不破坏项">4.7 全局不破坏项</a></li><li><a href="#5-依赖与前置">5. 依赖与前置</a></li><li><a href="#5-1-需要用户做的一次性配置-一次性-几十秒">5.1 需要用户做的一次性配置（一次性，几十秒）</a></li><li><a href="#5-2-对外部条件的依赖-软件不可控的部分">5.2 对外部条件的依赖（软件不可控的部分）</a></li><li><a href="#5-3-本版不需要的前置-明确省掉的东西">5.3 本版不需要的前置（明确省掉的东西）</a></li><li><a href="#6-一句话总结">6. 一句话总结</a></li></ol></details><h1 id="beta-1-6-开发计划-从-课表看板-到-会开口的学习面板">Beta 1.6 开发计划 —— 从「课表看板」到「会开口的学习面板」</h1>
+<blockquote><p>这份文档只讲<strong>做什么、做成什么样、用户怎么用、怎么算做完了</strong>。 不谈技术选型与实现路线 —— 那是另一件事（见 <a href="development-policy.md">docs/development-policy.md</a> 的开发约定）。 依据：<a href="next-steps-ideas.md">docs/next-steps-ideas.md</a>（四条主线 + 优先级表）、<a href="roadmap-2026-11.md">docs/roadmap-2026-11.md</a>（版本边界）、<a href="settings-checklist.md">docs/settings-checklist.md</a>（设置页缺口）、<a href="research-2026-11.md">docs/research-2026-11.md</a>（竞品实测）。</p></blockquote>
+<hr />
+<h2 id="0-一句话定位">0. 一句话定位</h2>
+<p><strong>Beta 1.6 要把 TonyDash 从「你想起来才会打开的课表看板」，变成「一直在电脑上说该你上场了」的学习面板。</strong></p>
+<p>具体说就是三件事同时发生：</p>
+<ol><li>它<strong>会开口</strong> —— 上课前、考试前、待办到期前，安静地在屏幕角落提醒你。</li></ol>
+<ol><li>它<strong>不出声也在场</strong> —— 关掉窗口后它缩到系统托盘，图标上带一个数字徽标；再进一步，桌面上常驻一张三行小卡片。</li></ol>
+<ol><li>它<strong>占住桌面这个阵地</strong> —— 这是在 Windows 上才成立的体验，手机课表做不到「它也在看着你这台电脑」。</li></ol>
+<p>一句话版本（内部对齐用）：</p>
+<blockquote><p><strong>课表是入口，提醒是日常，桌面是阵地。</strong> Beta 1.6 只做这三件里最痛的前两件半。</p></blockquote>
+<hr />
+<h2 id="1-本版要做的功能">1. 本版要做的功能</h2>
+<p>优先级取自 <a href="next-steps-ideas.md">next-steps-ideas.md</a> 的形态优先级表。P0 三项是本版<strong>必须交付</strong>的；P1 四项是本版<strong>交付形态确定的可交互版本</strong>（范围见第 2 节）。</p>
+<h3 id="1-1-p0-课前提醒-最高频-最刚需-最不需要动脑">1.1 【P0】课前提醒 —— 最高频、最刚需、最不需要动脑</h3>
+<p><strong>用户在哪个界面看到它</strong></p>
+<ul><li>主要在 <strong>Windows 通知中心 / 右下角系统通知</strong>里（不是软件自己的弹窗）。</li></ul>
+<ul><li>辅助入口：<strong>设置页 → 新增「提醒」分组</strong>里的「课前提醒」开关与提前量；<strong>主页「今日课程」卡片</strong>上每门课后面挂一个可点小铃铛（单独改这一门课的提前量）；<strong>课程表网格</strong>里同样可以单独挂。</li></ul>
+<p><strong>什么时刻被触发</strong></p>
+<ul><li>每门课上课前 <strong>N 分钟</strong>触发一次，N 可选 <strong>5 / 10 / 15 / 30 分钟，默认 15 分钟</strong>。</li></ul>
+<ul><li>触发的是「<strong>下一节</strong>课」，不是当天所有课；同一时刻只保留一条提醒。</li></ul>
+<ul><li>用户改了课表（改了时间、加了课、删了课）之后，下一次触发按新数据算，<strong>不重复发已经发过的那节课</strong>。</li></ul>
+<p><strong>长什么样</strong></p>
+<ul><li>通知标题：<code>TonyDash · 课前提醒</code></li></ul>
+<ul><li>正文第一行（主信息）：<code>第 3 节 · 高等数学</code></li></ul>
+<ul><li>正文第二行（辅助信息）：<code>教学楼 A201 · 15:00 上课 · 还有 15 分钟</code></li></ul>
+<ul><li>按钮两个：<strong>「查看课程」</strong>（打开软件并直接落到这门课的详情/课程表对应格子）、<strong>「知道了」</strong>（关闭通知，不再重复）。</li></ul>
+<ul><li>声音：默认跟随 Windows 通知设置，<strong>TonyDash 自己不额外发声</strong>（避免吓到人）。用户可在设置里额外开「提醒时播放提示音」。</li></ul>
+<p><strong>失败时用户看到什么</strong></p>
+<ul><li><strong>系统通知被关闭 / 未授权</strong>：第一次开启「课前提醒」时，立刻弹一张一次性说明卡，写清「Windows 把 TonyDash 的通知静音了，去设置 → 系统 → 通知 → TonyDash 打开通知」并给一个<strong>「去开启」按钮</strong>（一步跳到系统设置，不让用户自己找）。同时<strong>软件内保留兜底</strong>：主页与托盘 tooltip 里始终有「下一节还有 xx 分钟」，通知失效也不至于完全失联。</li></ul>
+<ul><li><strong>用户关了「专注助手 / 勿扰模式」</strong>：同样属于系统侧吞通知，失败提示与上面一致，文案区分「通知未授权」与「系统勿扰中」。</li></ul>
+<ul><li><strong>课程没有地点 / 没有上下课时间</strong>：通知只显示能确定的部分（课名 + 节次 + 开始时间），<strong>绝不编造地点</strong>；没时间就不显示时间。</li></ul>
+<ul><li><strong>多门课时间重叠</strong>：只提醒时间最早的那一节，其余不排队。</li></ul>
+<p><strong>为什么是它</strong></p>
+<p>一个人坐在电脑前，最需要的不是「课表」，是「该出发了」。这是全软件最高频的一条，也是竞品几乎都没做的（课表类 App 全在手机上，桌面端更没有）。它一次就把「打开软件」这件事省掉了。</p>
+<hr />
+<h3 id="1-2-p0-考试提醒-多档-焦虑程度不同-档位就该不同">1.2 【P0】考试提醒（多档）—— 焦虑程度不同，档位就该不同</h3>
+<p><strong>用户在哪个界面看到它</strong></p>
+<ul><li>主要在 <strong>系统通知</strong>里。</li></ul>
+<ul><li>辅助入口：<strong>考试页顶部</strong>会出现一条横幅（当前正在倒数的最近一场）；<strong>主页「最近考试」卡片</strong>在触发档位后临时高亮一次。</li></ul>
+<p><strong>什么时刻被触发</strong></p>
+<p>多档，默认三档、每档可单独开关：</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">档位</th><th style="text-align:left">默认触发时刻</th><th style="text-align:left">携带信息</th></tr></thead><tbody><tr><td style="text-align:left">提前预告</td><td style="text-align:left">考前 <strong>7 天</strong>的当天上午</td><td style="text-align:left">科目、日期、时间</td></tr><tr><td style="text-align:left">临期提醒</td><td style="text-align:left">考前 <strong>1 天</strong>的当天上午</td><td style="text-align:left">科目、日期、时间、地点</td></tr><tr><td style="text-align:left">当天提醒</td><td style="text-align:left">考试当天 <strong>开始前 1 小时</strong></td><td style="text-align:left">科目、考场、座位号（<strong>有才显示</strong>）</td></tr></tbody></table></div>
+<ul><li>「考前 7 天 / 1 天」按<strong>考试日期</strong>算，不是按「还有几节课」。</li></ul>
+<ul><li>当天那一档是<strong>唯一带考场和座位号</strong>的一档，因为那时才是需要出发去考场的时候。</li></ul>
+<p><strong>长什么样</strong></p>
+<ul><li>通知标题：<code>TonyDash · 考试提醒</code></li></ul>
+<ul><li>提前预告档正文：<code>「线性代数」还有 3 天 · 12 月 10 日 09:00</code></li></ul>
+<ul><li>临期档正文：<code>「线性代数」明天 09:00 · 教三 301</code></li></ul>
+<ul><li>当天档正文：<code>「线性代数」还有 1 小时 · 考场 教三 301 · 座位 42</code></li></ul>
+<ul><li>按钮：<strong>「查看考试」</strong>（打开软件并落到这场考试的卡片/编辑弹窗）、<strong>「知道了」</strong>。</li></ul>
+<ul><li>考试页横幅：<code>「线性代数」还有 3 天 · 12 月 10 日 09:00 · 教三 301</code>（横幅与通知内容一致，避免两处说法不同）。</li></ul>
+<p><strong>失败时用户看到什么</strong></p>
+<ul><li><strong>考试没有时间</strong>：只有日期时，提醒在当天 <strong>09:00</strong> 触发，正文写「时间待确认」；<strong>绝不猜时间</strong>。</li></ul>
+<ul><li><strong>考试没有地点 / 座位</strong>：正文里没有这一段，<strong>不写「考场未知」这种占位文字</strong>。</li></ul>
+<ul><li><strong>两场考试时间冲突</strong>：在考试页用一条醒目的提示条点出冲突（哪两场、撞在哪天）；通知仍各发各的，不合并。</li></ul>
+<ul><li><strong>用户拖动 / 改了考试日期</strong>：改完之后的档位按新日期重算，已经发过的档位不重发。</li></ul>
+<p><strong>为什么是它</strong></p>
+<p>考试是学生唯一会「为一款软件付费/下载第二个软件」的场景，也是竞品把「官方考试计划提醒」当核心卖点的地方。多档而不是一档，是因为不同人焦虑程度不同 —— 一档要么太吵被关掉，要么太晚来不及。</p>
+<hr />
+<h3 id="1-3-p0-开机自启-系统托盘徽标-不用点开就知道今天有事">1.3 【P0】开机自启 + 系统托盘徽标 —— 不用点开就知道今天有事</h3>
+<p><strong>用户在哪个界面看到它</strong></p>
+<ul><li><strong>Windows 系统托盘</strong>（右下角任务栏图标区）：TonyDash 图标 + 数字徽标。</li></ul>
+<ul><li><strong>托盘图标左键单击</strong>：弹出一个<strong>小卡片预览</strong>（下一节课 / 今日待办数 / 最近考试三行，与桌面小组件同款内容）。</li></ul>
+<ul><li><strong>托盘图标右键</strong>：上下文菜单 —— <code>打开主界面</code> / <code>今日课程</code> / <code>今日待办</code> / <code>最近考试</code> / <code>免打扰开关（今天别烦我）</code> / <code>设置</code> / <code>退出</code>。</li></ul>
+<ul><li><strong>设置页 → 提醒分组</strong>：开关「开机自动启动」与「关闭窗口后缩到托盘」。</li></ul>
+<p><strong>什么时刻被触发</strong></p>
+<ul><li><strong>开机时</strong>：自动启动 → 自动进入托盘常驻（<strong>不弹主窗口</strong>，不抢焦点）。</li></ul>
+<ul><li><strong>运行期间</strong>：徽标内容随时刷新，每分钟检查一次；跨过上课时间点、待办状态变化、考试倒计时变化时立即刷新。</li></ul>
+<ul><li><strong>用户点主窗口的关闭按钮</strong>：默认行为是「缩到托盘」，<strong>不是退出</strong>。想真退出，走托盘右键菜单的「退出」。首次发生时会弹一次小提示条告诉用户「我没退出，还在托盘里」，避免以为程序崩了。</li></ul>
+<p><strong>长什么样（徽标显示什么）</strong></p>
+<ul><li><strong>数字徽标 = 今天还没上的课节数</strong>。例：上午两节下午两节上过两节 → 徽标 <code>2</code>。已经没课了 → <strong>不显示数字</strong>，只留图标。</li></ul>
+<ul><li><strong>数字为 0 但有 ≤3 天内的考试 → 徽标变成一个红色小点</strong>（比数字更显眼但不会假装是数量）。</li></ul>
+<ul><li><strong>数字为 0 且没有临近考试 → 徽标彻底不显示</strong>，图标保持干净。</li></ul>
+<ul><li><strong>托盘图标 tooltip（一行）</strong>：<code>下一节 15:00 高等数学 · 今天还有 2 节课 · 1 个考试在 3 天后</code>（最多三段，超出部分省略号）。</li></ul>
+<ul><li><strong>托盘左键预览卡片三行</strong>（与桌面小组件完全同一套内容，见 3.4）。</li></ul>
+<p><strong>失败时用户看到什么</strong></p>
+<ul><li><strong>开机自启没写成功 / 被系统禁用</strong>：托盘常驻正常，但设置页该开关旁显示一行灰字「未能自动启动：已保存在 启动项 里，可手动打开」，并给「重试」按钮。<strong>不允许静默失败</strong> —— 用户必须知道自己的提醒在开机后不会响。</li></ul>
+<ul><li><strong>托盘图标被用户隐藏/收进溢出区</strong>：Windows 自己管的，TonyDash 不管；但<strong>通知和徽标逻辑不受影响</strong>，托盘只是入口之一。</li></ul>
+<ul><li><strong>托盘图标创建失败（个别精简版系统）</strong>：软件退化为「普通窗口 + 通知」模式，设置页明确写出「当前系统不支持托盘常驻，提醒仍会正常弹出」。</li></ul>
+<p><strong>为什么是它</strong></p>
+<p>这是「桌面是主战场」这条原则的最小落地形态。手机课表做不到「它在电脑上也看着你」。有了它，开机后不用点开就知道今天有几节课、有没有快到的考试 —— 软件从「工具」变成「背景信息」。</p>
+<hr />
+<h3 id="1-4-p1-免打扰时段-临时静音-让提醒不变成骚扰">1.4 【P1】免打扰时段 / 临时静音 —— 让提醒不变成骚扰</h3>
+<p><strong>用户在哪个界面看到它</strong></p>
+<ul><li><strong>设置页 → 提醒分组</strong>：一段「免打扰」区域（时段选择 + 两个开关）。</li></ul>
+<ul><li><strong>托盘右键菜单</strong>里一个即时开关：<code>今天别烦我</code>（勾选态）。</li></ul>
+<p><strong>什么时刻被触发</strong></p>
+<ul><li><strong>固定时段</strong>：默认 <strong>22:00 – 07:00</strong> 静默（用户可改，可关）。</li></ul>
+<ul><li><strong>临时静音</strong>：托盘菜单里勾「今天别烦我」→ 从勾选那一刻起静默到<strong>明天 07:00</strong>（或到次日早上第一个允许提醒的时刻），菜单项自动变成「今天别烦我 · 已开启（还剩 7 小时）」。</li></ul>
+<ul><li><strong>考试周静音</strong>：设置页一个「考试周静音」开关，打开后只保留<strong>考试当天那档</strong>和<strong>课前提醒</strong>，其余（提前预告、待办提醒）一律静默。</li></ul>
+<p><strong>长什么样</strong></p>
+<ul><li><code>你静默期间有 3 条提醒：课前「高数」· 考试「线代」还有 3 天 · 待办「数据结构作业」今天到期</code></li></ul>
+<ul><li>静默期间<strong>不弹任何通知</strong>，但<strong>不丢消息</strong>：到点的提醒会被暂存，静默结束后的第一个允许时刻<strong>合并成一条</strong>推送出来：</li></ul>
+<ul><li>托盘 tooltip 追加一个标记：<code>（免打扰中）</code>。</li></ul>
+<ul><li>考试周静音开启时，设置页该行有醒目副标题：「仅保留课前提醒与当天考试提醒」。</li></ul>
+<p><strong>失败时用户看到什么</strong></p>
+<ul><li><strong>静默期间系统通知仍被弹出</strong>：不允许。静默开关是硬性的，<strong>任何档位都遵守</strong>；连「当天考试那档」在免打扰时段内也不弹（考试周静音是另一档，更宽松）。</li></ul>
+<ul><li><strong>暂存的提醒超过 20 条</strong>：合并成一条汇总 + 「查看全部」的入口（打开软件的提醒中心列表页），不逐条刷屏。</li></ul>
+<p><strong>为什么是它</strong></p>
+<p>提醒做得越多，被关掉得越快。<strong>能关、能静默、知道静默期间不丢东西</strong>，是提醒能被长期保留的前提。</p>
+<hr />
+<h3 id="1-5-p1-待办截止提醒-让-今天要交的东西-不再靠记">1.5 【P1】待办截止提醒 —— 让「今天要交的东西」不再靠记</h3>
+<p><strong>用户在哪个界面看到它</strong></p>
+<ul><li>主要在 <strong>系统通知</strong>里。</li></ul>
+<ul><li>辅助入口：<strong>主页</strong>右上角一个小的「今日待办进度环」，以及<strong>待办页</strong>顶部一行摘要（已有的完成统计旁边加一句提醒文案）。</li></ul>
+<p><strong>什么时刻被触发</strong></p>
+<ul><li><strong>早上一次</strong>：每天 <strong>09:00</strong>（可配：08:00 / 09:00 / 10:00，默认 09:00）汇总今天到期 + 已逾期的待办。</li></ul>
+<ul><li><strong>晚上一次</strong>：<strong>20:00</strong>（可配，默认 20:00）如果当天还有没完成的到期项，再推一次。</li></ul>
+<ul><li><strong>逾期项</strong>：逾期未完成的待办，<strong>第二天早上的提醒里并入</strong>，并标为「昨天有 N 件没做完」。</li></ul>
+<p><strong>长什么样</strong></p>
+<ul><li>早上那条通知标题：<code>TonyDash · 今天要交的东西</code></li></ul>
+<ul><li>正文：<code>2 件今天到期 · 数据结构作业 · 英语作文</code></li></ul>
+<ul><li>有逾期时，正文第一行换成红色语义的 <code>1 件已逾期</code>，后面再列今天到期的。</li></ul>
+<ul><li>晚上那条标题：<code>TonyDash · 今天还没做完</code></li></ul>
+<ul><li>正文：<code>还有 1 件：数据结构作业</code>（只列未完成的数量和前两条标题，更多不列）。</li></ul>
+<ul><li>按钮：<strong>「去处理」</strong>（打开软件并落到待办页，自动筛出「今天到期 + 逾期」）、<strong>「知道了」</strong>。</li></ul>
+<p><strong>失败时用户看到什么</strong></p>
+<ul><li><strong>今天没有到期待办</strong>：<strong>一条都不发</strong>。不为「今天很轻松」制造通知。</li></ul>
+<ul><li><strong>待办没有截止日期</strong>：不参与提醒（不能提醒一个没有期限的事）。</li></ul>
+<ul><li><strong>用户把待办全部勾完</strong>：当天剩余的晚上那条自动取消，<strong>不发「你还有 0 件事」</strong>。</li></ul>
+<p><strong>为什么是它</strong></p>
+<p>待办类软件的核心竞争力是录入速度，不是功能列表；但录入再快，<strong>到点没人叫也等于没记</strong>。这一条和课前提醒是同一个逻辑：软件替用户记事。</p>
+<hr />
+<h3 id="1-6-p1-桌面小组件-三行字-把软件钉在桌面上">1.6 【P1】桌面小组件 —— 三行字，把软件钉在桌面上</h3>
+<p><strong>用户在哪个界面看到它</strong></p>
+<ul><li><strong>Windows 桌面</strong>（贴在桌面角落的独立小窗）。</li></ul>
+<ul><li>控制入口：<strong>设置页 → 外观分组</strong>新增「桌面小组件」区域；小组件自身右上角有一个小齿轮（悬停时出现）。</li></ul>
+<p><strong>什么时刻被触发</strong></p>
+<ul><li><strong>用户手动打开</strong>：设置页开关打开 → 小组件出现在桌面<strong>右下角</strong>，或用户拖到的位置。</li></ul>
+<ul><li><strong>内容自动刷新</strong>：每分钟一次；跨过上课/待办/考试状态变化时立即刷新。</li></ul>
+<ul><li><strong>鼠标靠近才显形</strong>（可选）：鼠标离开后缩成一行极简文字，靠近时展开。</li></ul>
+<p><strong>长什么样（三行分别放什么）</strong></p>
+<p>固定三行，顺序固定（和托盘预览卡片完全一致）：</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">行</th><th style="text-align:left">内容</th><th style="text-align:left">目的</th></tr></thead><tbody><tr><td style="text-align:left"><strong>第 1 行 · 下一节课</strong></td><td style="text-align:left"><code>高等数学</code>（粗）· <code>15:00–15:45</code> · <code>教学楼 A201</code> · 末尾 <code>还有 18 分钟</code></td><td style="text-align:left">最紧急的一条，占据视觉重心</td></tr><tr><td style="text-align:left"><strong>第 2 行 · 今天还没完成的事</strong></td><td style="text-align:left"><code>2 件</code> + 第一件标题（过长截断加省略号）</td><td style="text-align:left">第二紧急，且给出「今天要干的量」</td></tr><tr><td style="text-align:left"><strong>第 3 行 · 最近的一个考试</strong></td><td style="text-align:left"><code>线性代数</code> · <code>还剩 3 天</code> · <code>12 月 10 日 09:00</code></td><td style="text-align:left">最长期的一条，形成背景压迫感（正面作用）</td></tr></tbody></table></div>
+<ul><li>样式沿用主程序的毛玻璃卡片，深浅主题跟随系统/主程序设置。</li></ul>
+<ul><li><strong>点击小组件</strong>：就地展开成<strong>本周课表缩略图</strong>（不开大窗口）；再点收起。</li></ul>
+<ul><li><strong>收起态</strong>：只留一行 <code>下一节 15:00 高数</code>（连时间点一起留，够用即可）。</li></ul>
+<p><strong>失败时用户看到什么</strong></p>
+<ul><li><strong>今天没有课</strong>：第 1 行显示 <code>今天没有课</code> + 下一次上课的时间（例：<code>下一节课 周三 15:00 高等数学</code>），<strong>不空着</strong>。</li></ul>
+<ul><li><strong>今天没有待办</strong>：第 2 行显示 <code>今天没有待办</code>。</li></ul>
+<ul><li><strong>没有考试</strong>：第 3 行显示 <code>近期没有考试</code>。</li></ul>
+<ul><li><strong>小组件被系统限制（某些系统不允许无边框置顶窗）</strong>：设置页明确写出「当前系统不支持桌面小组件，其余功能不受影响」，并保留托盘预览卡片作为替代。</li></ul>
+<p><strong>为什么是它</strong></p>
+<p>这是「产品宪法」在桌面上的兑现物，也是「软件存在感」的最终答案。小组件三行分别对应<strong>下一步、最近要干的、最长期压力</strong>，正好是学生每天真正关心的三件事。</p>
+<hr />
+<h3 id="1-7-p1-考试安排粘贴解析-把已验证的导入卖点复刻到考试场景">1.7 【P1】考试安排粘贴解析 —— 把已验证的导入卖点复刻到考试场景</h3>
+<p><strong>用户在哪个界面看到它</strong></p>
+<ul><li><strong>考试页顶部</strong>一个入口按钮：<code>粘贴导入考试安排</code>。</li></ul>
+<ul><li>点开弹出一个<strong>独立的预览弹窗</strong>（不是长在考试页里的表单）。</li></ul>
+<p><strong>什么时刻被触发</strong></p>
+<ul><li>用户在教务系统的考试安排页 <code>Ctrl+A</code> → <code>Ctrl+C</code> → 切到 TonyDash → 点「粘贴导入考试安排」→ 粘贴框里<strong>自动出现剪贴板内容</strong> → 点「解析」。</li></ul>
+<p><strong>长什么样</strong></p>
+<p>解析结果先给<strong>一张可编辑的预览表</strong>，绝不直接写进数据：</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">勾选</th><th style="text-align:left">考试名</th><th style="text-align:left">日期</th><th style="text-align:left">时间</th><th style="text-align:left">考场</th><th style="text-align:left">座位</th><th style="text-align:left">状态</th></tr></thead><tbody><tr><td style="text-align:left">☑</td><td style="text-align:left">线性代数</td><td style="text-align:left">12-10</td><td style="text-align:left">09:00–11:00</td><td style="text-align:left">教三 301</td><td style="text-align:left">42</td><td style="text-align:left">完整</td></tr><tr><td style="text-align:left">☑</td><td style="text-align:left">大学英语四级</td><td style="text-align:left">12-12</td><td style="text-align:left">14:00–16:00</td><td style="text-align:left">教二 105</td><td style="text-align:left">—</td><td style="text-align:left">待补全</td></tr><tr><td style="text-align:left">☑</td><td style="text-align:left">概率论</td><td style="text-align:left">12-13</td><td style="text-align:left">—</td><td style="text-align:left">—</td><td style="text-align:left">—</td><td style="text-align:left">待补全</td></tr></tbody></table></div>
+<ul><li>表格上方一行汇总：<code>识别到 8 场考试，其中 2 场信息不完整</code>。</li></ul>
+<ul><li>每一行<strong>单独可改</strong>（点单元格直接改）、单独可取消勾选。</li></ul>
+<ul><li>底部两个按钮：<code>导入 6 场</code>（只有勾选的行，数字实时跟着勾选变）/ <code>取消</code>。</li></ul>
+<ul><li>重复检测：和已有考试同名同时间的行<strong>默认不勾选</strong>，并在表尾标一行「⚠ 2 场与已有考试重复，已为你取消勾选」。</li></ul>
+<p><strong>失败时用户看到什么</strong></p>
+<ul><li><strong>一行都没认出来</strong>：预览区不空白，而是显示「没认出考试行」+ <strong>你复制的内容原样保留在输入框里</strong>（用户可以手动删掉表头再试）+ 两行具体建议（「表格视图请连表头一起复制」「如果是一行一门课的列表，每行要有日期」）。</li></ul>
+<ul><li><strong>部分行认不出</strong>：那些行<strong>标黄「待补全」并保留在表里</strong>，让用户手填，<strong>不丢弃</strong>；空着也可以导入（导入后考试页显示「时间待确认」）。</li></ul>
+<ul><li><strong>认出的行数异常多（&gt;30）</strong>：停下来问一句「这看起来不像考试安排表（识别出 42 场），确定要继续吗？」，防止把整页成绩单当考试。</li></ul>
+<p><strong>为什么是它</strong></p>
+<p>「导入成功率决定口碑」是已经被验证过的卖点，这一条是它在考试场景的复刻 —— 用户已经会用粘贴导课表了，教务考试安排页的文本结构相近，心理门槛几乎为零。而且它直接喂给 1.2 的考试提醒：<strong>没有这一步，多档考试提醒就只是一半功能</strong>。</p>
+<hr />
+<h2 id="2-本版明确不做">2. 本版明确不做</h2>
+<p>Beta 1.6 只做「<strong>提醒 + 桌面存在感</strong>」这一件事。以下明确排除，防止范围膨胀：</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">不做什么</th><th style="text-align:left">为什么不做</th></tr></thead><tbody><tr><td style="text-align:left">新学期一键开档 / 学期归档</td><td style="text-align:left">一年一次的事件，放到下一版更合适（它需要跨学期数据模型先定下来）</td></tr><tr><td style="text-align:left">跨学期统计与图表</td><td style="text-align:left">数据量不够的时候做统计没有说服力</td></tr><tr><td style="text-align:left">全局热键快速记待办</td><td style="text-align:left">属于「录入速度」方向，与本版「提醒」主线不同轴</td></tr><tr><td style="text-align:left">单词本 2.0 / 复习提醒</td><td style="text-align:left">已有单词本够用，复习节奏是另一条产品线</td></tr><tr><td style="text-align:left">自动备份与回滚</td><td style="text-align:left">重要但不紧急；本版不引入新的后台写盘行为，减少风险面</td></tr><tr><td style="text-align:left">主题皮肤包 / 界面密度 / 字号</td><td style="text-align:left">属于外观打磨，与「桌面存在感」无关</td></tr><tr><td style="text-align:left">教务课表粘贴解析<strong>扩面</strong>（新增学校特例）</td><td style="text-align:left">已有解析路径够用，扩面是持续收集样本的事，不该占用本版名额</td></tr><tr><td style="text-align:left">课表 <code>.ics</code> 全量导出接系统日历</td><td style="text-align:left">已有的「导出 .ics」够用；接系统日历是另一条产品线（且与本版提醒功能重叠，需先想清楚谁负责提醒）</td></tr><tr><td style="text-align:left">任何形式的 AI 对话 / 陪聊</td><td style="text-align:left">产品宪法明令禁止</td></tr><tr><td style="text-align:left">广告 / 账号 / 社交资讯 / 订阅墙</td><td style="text-align:left">产品宪法明令禁止</td></tr><tr><td style="text-align:left">手机端 / 跨平台</td><td style="text-align:left">桌面是主战场，不做手机</td></tr></tbody></table></div>
+<p><strong>本版硬边界</strong>：本版<strong>不改变用户已有数据的存放方式</strong>，<strong>不引入任何需要管理员权限的操作</strong>，<strong>不联网</strong>（除了已有的词典查询），<strong>不新增任何需要用户注册的流程</strong>。</p>
+<hr />
+<h2 id="3-交互形态的具体描述">3. 交互形态的具体描述</h2>
+<h3 id="3-1-课前提醒到底怎么弹">3.1 课前提醒到底怎么弹</h3>
+<pre><code>         ┌──────────────────────────────────────────┐
+         │ TonyDash · 课前提醒                       │
+         │ 第 3 节 · 高等数学                        │
+         │ 教学楼 A201 · 15:00 上课 · 还有 15 分钟      │
+         │                    [ 查看课程 ] [ 知道了 ] │
+         └──────────────────────────────────────────┘
+              ↑ 右下角系统通知，不抢焦点、不置顶窗口</code></pre>
+<ul><li><strong>不抢焦点</strong>：不弹软件自己的模态框，不把当前窗口切走（用户可能在写代码）。</li></ul>
+<ul><li><strong>不置顶</strong>：不做一个永远浮在别的窗口上面的提醒窗 —— 那种东西三天内就会被用户关掉。</li></ul>
+<ul><li><strong>只弹一条</strong>：同一时刻只保留一条「下一节课」提醒；两节课间隔小于提前量时，只提醒先开始的那节。</li></ul>
+<ul><li><strong>点「查看课程」</strong>：打开软件 → 停在课程表页 → 高亮对应格子并给出一圈呼吸动效（1.5 秒），用户一眼知道是哪节课。</li></ul>
+<ul><li><strong>点「知道了」</strong>：只关掉这一次；同一节课<strong>不会二次弹</strong>（除非用户改了那门课的时间）。</li></ul>
+<ul><li><strong>静音时段内到点</strong>：不弹，进入暂存队列（见 3.5 免打扰期间到点的提醒怎么办）。</li></ul>
+<h3 id="3-2-考试提醒的三档横幅长什么样">3.2 考试提醒的三档横幅长什么样</h3>
+<pre><code>┌────────────────────────────────────────────────────┐
+│ 「线性代数」还有 3 天 · 12 月 10 日 09:00 · 教三 301 │
+└────────────────────────────────────────────────────┘</code></pre>
+<ul><li>横幅固定在<strong>考试页内容区顶部</strong>，进入页面就在，不需要滚。</li></ul>
+<ul><li>预告档：<code>还有 3 天</code>（中性蓝）</li></ul>
+<ul><li>临期档：<code>明天 09:00</code>（琥珀色）</li></ul>
+<ul><li>当天档：<code>还有 1 小时 · 考场 教三 301 · 座位 42</code>（红色强调）</li></ul>
+<ul><li>三档对应三种语气，不只是时间不同：</li></ul>
+<ul><li>当天档之后，横幅<strong>不消失</strong>，一直挂到考试结束（考试结束自动变成「已结束」并淡出）。</li></ul>
+<h3 id="3-3-托盘徽标显示什么">3.3 托盘徽标显示什么</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">场景</th><th style="text-align:left">徽标形态</th><th style="text-align:left">tooltip</th></tr></thead><tbody><tr><td style="text-align:left">今天还有 2 节课</td><td style="text-align:left">数字 <code>2</code></td><td style="text-align:left"><code>下一节 15:00 高等数学 · 今天还有 2 节课</code></td></tr><tr><td style="text-align:left">今天没课了，但 3 天内有考试</td><td style="text-align:left"><strong>红点</strong>（无数字）</td><td style="text-align:left"><code>下一节课 周三 15:00 · 1 个考试在 3 天后</code></td></tr><tr><td style="text-align:left">今天没课，也没有临近考试</td><td style="text-align:left">无徽标</td><td style="text-align:left"><code>TonyDash · 今天没有课</code></td></tr><tr><td style="text-align:left">免打扰中</td><td style="text-align:left">数字不变，tooltip 末尾加 <code>（免打扰中）</code></td><td style="text-align:left"><code>下一节 15:00 高等数学 · 今天还有 2 节课（免打扰中）</code></td></tr><tr><td style="text-align:left">今天还有待办未完成</td><td style="text-align:left">数字 = <strong>剩余课节数</strong>（待办不占徽标数字）</td><td style="text-align:left">tooltip 第二段追加 <code>· 2 件待办未完成</code></td></tr></tbody></table></div>
+<blockquote><p><strong>刻意决定</strong>：徽标数字只表示「课」，不把待办和考试混进去。混合数字用户看不懂 —— <code>3</code> 到底是 3 节课还是 3 件事？分开说清楚。</p></blockquote>
+<h3 id="3-4-桌面小组件三行分别放什么">3.4 桌面小组件三行分别放什么</h3>
+<pre><code>┌────────────────────────────────────────┐
+│ 高等数学                    还有 18 分钟 │   ← 第 1 行：下一节课
+│ 15:00–15:45 · 教学楼 A201                │
+├────────────────────────────────────────┤
+│ 今天还有 2 件事未完成                    │   ← 第 2 行：今日待办
+│ 数据结构作业…                           │
+├────────────────────────────────────────┤
+│ 线性代数 · 还剩 3 天                     │   ← 第 3 行：最近考试
+│ 12 月 10 日 09:00                       │
+└────────────────────────────────────────┘</code></pre>
+<ul><li>三行之间用细分隔线，<strong>每行都是「标题 + 补充信息」两段式</strong>，补充信息用更弱的颜色，保证扫视时先读到主信息。</li></ul>
+<ul><li><strong>点一下就地展开</strong>成本周课表缩略（7 列网格 + 课程色块），<strong>再点收起</strong>；不跳走、不打开大窗口。</li></ul>
+<ul><li><strong>收起态只剩一行</strong>：<code>下一节 15:00 高数</code>（课程名过长截断到 8 个字）。</li></ul>
+<ul><li>可缩放（宽 220–360px）、可拖动、可贴边吸附、可设置「鼠标靠近才显形」。</li></ul>
+<ul><li><strong>置顶但不抢焦点</strong>：永远在其他窗口之上，但不抢走当前输入焦点。</li></ul>
+<h3 id="3-5-免打扰期间到点的提醒怎么办">3.5 免打扰期间到点的提醒怎么办</h3>
+<p>不丢、不刷屏，合并成一条：</p>
+<pre><code>┌──────────────────────────────────────────────┐
+│ 你静默期间有 3 条提醒                          │
+│ 课前「高数」· 考试「线代」还有 3 天 · 待办「数据结构作业」今天到期 │
+└──────────────────────────────────────────────┘</code></pre>
+<ul><li>静默结束后的<strong>第一个允许时刻</strong>发出（不是攒到第二天早上，除非静默本来就到第二天早上）。</li></ul>
+<ul><li>超过 20 条 → 只发一条汇总 + 「查看全部」入口（软件内的提醒列表页）。</li></ul>
+<h3 id="3-6-设置页怎么摆">3.6 设置页怎么摆</h3>
+<p>在现有「学期 / 外观 / 作息时间 / 数据 / 关于」之间插入一个新的 <strong>「提醒」</strong> 分组，位置放在「外观」之后、「作息时间」之前 —— 因为 90% 的用户只碰前三组，提醒必须在第一屏就能看到。</p>
+<p>「提醒」分组里的条目（每条都按 <a href="settings-checklist.md">settings-checklist.md</a> 的原则组织：<strong>改了用户在别的界面能看见变化</strong>）：</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">条目</th><th style="text-align:left">类型</th><th style="text-align:left">默认</th></tr></thead><tbody><tr><td style="text-align:left">课前提醒</td><td style="text-align:left">开关</td><td style="text-align:left">开</td></tr><tr><td style="text-align:left">提前量</td><td style="text-align:left">分段选择 5/10/15/30 分钟</td><td style="text-align:left">15 分钟</td></tr><tr><td style="text-align:left">考试提醒</td><td style="text-align:left">开关 + 三档独立开关</td><td style="text-align:left">开 / 全开</td></tr><tr><td style="text-align:left">考试提前天数</td><td style="text-align:left">两级选择（提前预告 / 临期）</td><td style="text-align:left">7 天 / 1 天</td></tr><tr><td style="text-align:left">待办截止提醒</td><td style="text-align:left">开关 + 两个时间（早上 / 晚上）</td><td style="text-align:left">开 / 09:00 / 20:00</td></tr><tr><td style="text-align:left">提醒方式</td><td style="text-align:left">多选：桌面通知 / 提示音</td><td style="text-align:left">桌面通知</td></tr><tr><td style="text-align:left">免打扰时段</td><td style="text-align:left">时段选择</td><td style="text-align:left">22:00–07:00</td></tr><tr><td style="text-align:left">考试周静音</td><td style="text-align:left">开关</td><td style="text-align:left">关</td></tr><tr><td style="text-align:left">开机自动启动</td><td style="text-align:left">开关</td><td style="text-align:left">关（首次需用户确认一次，见第 5 节）</td></tr><tr><td style="text-align:left">关闭窗口后缩到托盘</td><td style="text-align:left">开关</td><td style="text-align:left">开</td></tr><tr><td style="text-align:left">桌面小组件</td><td style="text-align:left">开关 + 位置/尺寸/自动隐藏</td><td style="text-align:left">关</td></tr></tbody></table></div>
+<p><strong>危险操作不放这里</strong>：清空数据、退出登录这类仍留在「数据」分组底部并二次确认。</p>
+<hr />
+<h2 id="4-验收标准">4. 验收标准</h2>
+<p>全部是<strong>用户视角可观察</strong>的结果，不看内部指标。</p>
+<h3 id="4-1-课前提醒">4.1 课前提醒</h3>
+<ul><li>[ ] 开启提醒后，在一门课开始前 15 分钟，Windows 通知中心出现一条标题为 <code>TonyDash · 课前提醒</code> 的通知，正文含<strong>课名 + 节次 + 时间</strong>，并在地点存在时含地点。</li></ul>
+<ul><li>[ ] 点「查看课程」→ 软件打开并<strong>停在该门课对应的位置</strong>，能看到那门课被高亮。</li></ul>
+<ul><li>[ ] 点「知道了」→ 通知消失，且<strong>同一节课不再弹第二次</strong>。</li></ul>
+<ul><li>[ ] 把提前量改成 30 分钟后，下一次提醒<strong>按 30 分钟</strong>触发。</li></ul>
+<ul><li>[ ] 关闭 Windows 对 TonyDash 的通知权限后启用提醒 → 软件<strong>当场弹出说明卡并给出进入系统设置的入口</strong>；此后软件内仍能看到「下一节还有 xx 分钟」。</li></ul>
+<ul><li>[ ] 提醒触发时，<strong>当前正在输入的窗口没有失去焦点</strong>。</li></ul>
+<h3 id="4-2-考试提醒">4.2 考试提醒</h3>
+<ul><li>[ ] 存在一场 3 天后的考试 → 在其「考前 7 天」档当天上午收到预告通知，正文含科目与日期。</li></ul>
+<ul><li>[ ] 存在一场明天的考试 → 收到临期通知，正文含日期、时间、地点。</li></ul>
+<ul><li>[ ] 存在一场今天 1 小时后开始的考试 → 收到当天通知，正文含<strong>考场与座位号</strong>（有则显示）。</li></ul>
+<ul><li>[ ] 一场<strong>没有考试地点</strong>的考试 → 通知正文<strong>不出现「考场未知」之类的占位文字</strong>。</li></ul>
+<ul><li>[ ] 一场<strong>只有日期没有时间</strong>的考试 → 通知在当天上午触发，正文写「时间待确认」，<strong>不编造时间</strong>。</li></ul>
+<ul><li>[ ] 考试页顶部横幅与通知内容一致，不出现两处说法不同。</li></ul>
+<ul><li>[ ] 考试时间冲突 → 考试页出现冲突提示条，点明是哪两场、撞在哪天。</li></ul>
+<h3 id="4-3-托盘徽标与自启">4.3 托盘徽标与自启</h3>
+<ul><li>[ ] 开机后<strong>不点任何图标</strong>，任务栏托盘里已存在 TonyDash 图标，且<strong>没有弹出主窗口</strong>。</li></ul>
+<ul><li>[ ] 今天还有 2 节课时，图标上显示数字 <code>2</code>；上完最后一节后数字<strong>自动消失</strong>。</li></ul>
+<ul><li>[ ] 今天没课但 3 天内有考试 → 图标显示<strong>红点而不是数字</strong>。</li></ul>
+<ul><li>[ ] 鼠标悬停图标 → tooltip 一行内同时包含「下一节课 + 时间」「今天还有几节课」「最近考试倒计时」。</li></ul>
+<ul><li>[ ] 左键单击图标 → 弹出三行预览卡片（下一节课 / 今日待办数 / 最近考试），与桌面小组件内容一致。</li></ul>
+<ul><li>[ ] 右键图标 → 菜单含 <code>打开主界面 / 今日课程 / 今日待办 / 最近考试 / 今天别烦我 / 设置 / 退出</code>。</li></ul>
+<ul><li>[ ] 点主窗口关闭按钮 → 软件<strong>缩到托盘而不是退出</strong>，并<strong>首次</strong>显示一条提示条说明「还在托盘里」；从托盘菜单「退出」才真正退出。</li></ul>
+<ul><li>[ ] 开机自启写入失败 → 设置页该行出现<strong>明确的失败说明与重试按钮</strong>，不是静默无效。</li></ul>
+<ul><li>[ ] 勾选托盘菜单「今天别烦我」→ 此后 2 小时内<strong>不弹任何通知</strong>，托盘 tooltip 出现「（免打扰中）」；静默期间到点的提醒在恢复后<strong>合并成一条</strong>出现，<strong>一条都没丢</strong>。</li></ul>
+<h3 id="4-4-待办提醒">4.4 待办提醒</h3>
+<ul><li>[ ] 今天有 2 件到期待办 → 上午 09:00 收到一条通知，正文含<strong>数量 + 标题</strong>。</li></ul>
+<ul><li>[ ] 当天 20:00 仍未完成 → 收到第二条提醒；20:00 前全部勾完 → <strong>不发出第二条</strong>。</li></ul>
+<ul><li>[ ] 今天没有到期待办 → <strong>一条通知都不发</strong>。</li></ul>
+<ul><li>[ ] 有一件昨天逾期的 → 第二天早上的提醒里出现「1 件已逾期」并单独标注。</li></ul>
+<ul><li>[ ] 点「去处理」→ 软件打开并<strong>落在待办页且已筛出今天到期 + 逾期</strong>。</li></ul>
+<h3 id="4-5-桌面小组件">4.5 桌面小组件</h3>
+<ul><li>[ ] 打开开关后，桌面出现小组件，<strong>三行分别为</strong>下一节课（含时间与教室）、今日未完成数（含第一件标题）、最近考试（含剩余天数）。</li></ul>
+<ul><li>[ ] 今天没课 → 第 1 行显示「今天没有课」并给出下一节课的时间，<strong>不是空白</strong>。</li></ul>
+<ul><li>[ ] 点击小组件 → <strong>就地展开</strong>为本周课表缩略，<strong>不打开新窗口</strong>；再点收起。</li></ul>
+<ul><li>[ ] 收起态只显示一行 <code>下一节 15:00 高数</code>。</li></ul>
+<ul><li>[ ] 小组件<strong>不抢焦点</strong>（点击时当前窗口的输入焦点不丢）。</li></ul>
+<ul><li>[ ] 托盘预览卡片与桌面小组件<strong>三行内容完全一致</strong>（同一份数据、同一套渲染）。</li></ul>
+<h3 id="4-6-考试安排粘贴解析">4.6 考试安排粘贴解析</h3>
+<ul><li>[ ] 从教务系统复制一份含 8 场考试的文本 → 粘贴并解析 → 预览表出现 8 行，<strong>尚未写入考试列表</strong>。</li></ul>
+<ul><li>[ ] 表上方汇总显示「识别到 8 场考试，其中 2 场信息不完整」。</li></ul>
+<ul><li>[ ] 取消勾选 2 行后点「导入 6 场」→ <strong>只有 6 场</strong>进入考试列表。</li></ul>
+<ul><li>[ ] 解析出 0 行 → 预览区显示「没认出考试行」+ <strong>粘贴内容仍留在输入框里</strong> + 具体建议（不是空白页）。</li></ul>
+<ul><li>[ ] 部分行信息不全 → 这些行<strong>保留在表里标黄「待补全」</strong>，没有被丢弃；允许留空导入。</li></ul>
+<ul><li>[ ] 解析出 42 行 → <strong>二次确认弹窗</strong>出现，不直接进预览表。</li></ul>
+<h3 id="4-7-全局不破坏项">4.7 全局不破坏项</h3>
+<ul><li>[ ] 已有的课表、待办、考试、单词本数据<strong>全部完好</strong>，导入导出与备份功能照常工作。</li></ul>
+<ul><li>[ ] 深色 / 浅色主题下，提醒文案、小组件、托盘预览<strong>配色一致</strong>、无缺字方块。</li></ul>
+<ul><li>[ ] 本版<strong>不新增任何联网行为</strong>（除已有的词典查询），断网状态下全部功能可用。</li></ul>
+<ul><li>[ ] 用户数据目录里<strong>不出现新的陌生文件</strong>（不新增需要用户手动管理的文件）。</li></ul>
+<hr />
+<h2 id="5-依赖与前置">5. 依赖与前置</h2>
+<p>以下是需要<strong>用户先做的一次性动作</strong>，以及本版对外部条件的依赖。软件必须在用户不做这些动作时<strong>优雅降级</strong>（绝不能因为用户没开某个系统权限而功能崩掉）。</p>
+<h3 id="5-1-需要用户做的一次性配置-一次性-几十秒">5.1 需要用户做的一次性配置（一次性，几十秒）</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">#</th><th style="text-align:left">用户要做的事</th><th style="text-align:left">在哪里做</th><th style="text-align:left">什么时候提示</th><th style="text-align:left">不做会怎样</th></tr></thead><tbody><tr><td style="text-align:left">1</td><td style="text-align:left"><strong>允许开机自动启动</strong></td><td style="text-align:left">设置页「提醒」分组勾选 → 软件在 Windows 启动项里登记一条</td><td style="text-align:left">首次打开设置页时给一行提示「想要开机就有提醒吗？」</td><td style="text-align:left">开机不自动运行；<strong>课前/考试提醒在软件开着时仍然有效</strong></td></tr><tr><td style="text-align:left">2</td><td style="text-align:left"><strong>允许通知</strong>（Windows 系统权限）</td><td style="text-align:left">Windows 设置 → 系统 → 通知 → TonyDash</td><td style="text-align:left">第一次开启任一提醒开关时弹一次性说明卡 + 「去开启」按钮</td><td style="text-align:left">软件内仍显示「下一节还有 xx 分钟」，托盘徽标正常；<strong>只有系统通知被吞</strong></td></tr><tr><td style="text-align:left">3</td><td style="text-align:left"><strong>允许「今天别烦我」</strong></td><td style="text-align:left">托盘菜单勾选 / 设置页免打扰时段</td><td style="text-align:left">首次使用提醒时说明一次</td><td style="text-align:left">无（纯用户主动行为）</td></tr><tr><td style="text-align:left">4</td><td style="text-align:left"><strong>（可选）允许桌面小组件</strong></td><td style="text-align:left">设置页 → 外观分组 → 桌面小组件开关</td><td style="text-align:left">首次进入外观分组时提示一次</td><td style="text-align:left">小组件不出现；<strong>托盘预览卡片仍是等价的替代入口</strong></td></tr><tr><td style="text-align:left">5</td><td style="text-align:left"><strong>（可选）允许随系统深浅色切换</strong></td><td style="text-align:left">跟随系统，无需用户动作</td><td style="text-align:left">—</td><td style="text-align:left">主题仍跟随软件内的手动设置</td></tr></tbody></table></div>
+<h3 id="5-2-对外部条件的依赖-软件不可控的部分">5.2 对外部条件的依赖（软件不可控的部分）</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">依赖</th><th style="text-align:left">风险</th><th style="text-align:left">降级方案</th></tr></thead><tbody><tr><td style="text-align:left">Windows 通知权限被用户/策略关闭</td><td style="text-align:left">通知被吞</td><td style="text-align:left">软件内兜底提示 + 设置页失败说明（见 3.1 / 4.1）</td></tr><tr><td style="text-align:left">Windows「专注助手 / 勿扰模式」开启</td><td style="text-align:left">通知被吞</td><td style="text-align:left">同一套失败说明，文案区分「未授权」与「系统勿扰中」</td></tr><tr><td style="text-align:left">笔记本合盖 / 休眠</td><td style="text-align:left">定时提醒错过</td><td style="text-align:left">合盖期间到点的提醒，<strong>唤醒后合并成一条</strong>补发（不逐条补）</td></tr><tr><td style="text-align:left">系统时间被改动</td><td style="text-align:left">提醒错时</td><td style="text-align:left">以系统时间为准，不自行校时</td></tr><tr><td style="text-align:left">精简版 Windows 缺托盘/置顶能力</td><td style="text-align:left">徽标或小组件不可用</td><td style="text-align:left">退化为「普通窗口 + 通知」，设置页写明降级事实</td></tr><tr><td style="text-align:left">用户长时间不登录</td><td style="text-align:left">大量提醒堆积</td><td style="text-align:left">超过 20 条合并成一条汇总</td></tr></tbody></table></div>
+<h3 id="5-3-本版不需要的前置-明确省掉的东西">5.3 本版不需要的前置（明确省掉的东西）</h3>
+<ul><li><strong>不需要账号</strong>、不需要注册、<strong>不需要联网</strong>。</li></ul>
+<ul><li><strong>不需要管理员权限</strong>（不改系统设置、不装驱动、不装服务）。</li></ul>
+<ul><li><strong>不需要用户手动导出日历文件</strong>到系统日历 —— 本版提醒由 TonyDash 自己负责，与系统日历<strong>互不依赖</strong>。</li></ul>
+<hr />
+<h2 id="6-一句话总结">6. 一句话总结</h2>
+<blockquote><p><strong>Beta 1.6 交付的是「会开口 + 常驻桌面」的 TonyDash。</strong>  P0 三项（课前提醒 / 考试提醒 / 托盘徽标）让它<strong>每天都会想起你</strong>； P1 四项（小组件 / 免打扰 / 待办提醒 / 考试粘贴解析）让它<strong>安静地待在桌面上</strong>。  交付判定只有一句话：<strong>一个从不主动打开它的用户，也能靠通知和托盘徽标不错过任何一节课和任何一场考试。</strong></p></blockquote>
+<footer>由 <code>tools/build_docs_html.py</code> 从 Markdown 自动生成 · 源码为准</footer>
+</main>
+</body>
+</html>

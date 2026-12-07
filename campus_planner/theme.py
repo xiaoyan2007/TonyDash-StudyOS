@@ -674,6 +674,34 @@ QMessageBox {
 """
 
 
+def tooltip_qss() -> str:
+    """tooltip 窗口的独立样式表。
+
+    不能只靠应用级 QSS 里的 ``QToolTip { ... }``：Qt 的样式表合并规则是
+    「最近的带样式表的祖先说了算」，祖先一旦 ``setStyleSheet()`` 过，
+    应用级样式表就不再参与该子树的匹配 —— 本应用的标题栏和几乎所有卡片
+    都设了样式表，于是那条规则永远匹配不到 tooltip（Qt6 里它的类名是
+    QTipLabel），tooltip 退回系统默认的**黑底深色字**，也就是用户看到的
+    「黑色方框」。
+
+    这段样式会被 :mod:`campus_planner.tooltip_fix` 直接写到 tooltip 窗口自己身上，
+    绕开样式表合并规则。颜色与全局 QSS 里的 ``QToolTip`` 规则保持一致。
+    """
+    dark = MODE == "dark"
+    bg = "#1E222E" if dark else "#FFFFFF"
+    fg = C_TEXT if dark else "#18181B"
+    border = "rgba(255, 255, 255, 60)" if dark else "rgba(28, 28, 30, 22)"
+    return (
+        "QToolTip, QTipLabel {"
+        f" background: {bg};"
+        f" color: {fg};"
+        f" border: 1px solid {border};"
+        " border-radius: 8px;"
+        " padding: 7px 10px;"
+        "}"
+    )
+
+
 def global_qss() -> str:
     dark = MODE == "dark"
     if dark:

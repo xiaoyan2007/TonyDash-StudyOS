@@ -19,7 +19,10 @@ from PySide6.QtWidgets import (
     QStackedWidget, QTimeEdit, QVBoxLayout, QWidget,
 )
 
-from . import core, dialogs, ocr_download_ui, onboarding, schedule_import, theme, widgets
+from . import (
+    core, dialogs, ocr_download_ui, onboarding, schedule_import, theme,
+    tooltip_fix, widgets,
+)
 from .about_dialogs import AboutDialog
 from .pages import exams, home, schedule, settings, todo, wordbook
 
@@ -170,6 +173,10 @@ class MainWindow(QWidget):
         self._backdrop: QPixmap | None = None
         self._glass_ver = -1
         self._radius = 18
+        # 内容层（侧栏 + 主卡片）离屏幕边缘留的窄边；随全屏状态变化。
+        self._content_margins = (22, 14, 22, 18)
+        # tooltip 黑色方框修复：给 tooltip 窗口单独上样式。
+        tooltip_fix.install(QApplication.instance())
         self._toast = widgets.ToastHost(self)
         # 「识别截图」缺 OCR 组件时，导入页通过这个宿主属性请求启动下载中心
         self.setProperty("install_ocr", self._install_ocr)
@@ -512,17 +519,31 @@ class MainWindow(QWidget):
         if event.type() == QEvent.Type.WindowStateChange:
             self._apply_window_radius()
             self._backdrop_timer.start()
-            maxed = bool(self.windowState() & Qt.WindowState.WindowMaximized)
-            self.titlebar.sub.setVisible(not maxed)
+            self.titlebar.sub.setVisible(not self._is_full_window())
+
+    def _is_full_window(self) -> bool:
+        """是否处于「全屏 / 最大化」状态：这两种状态下窗口铺满屏幕。"""
+        return bool(self.windowState() & (Qt.WindowState.WindowMaximized
+                                          | Qt.WindowState.WindowFullScreen))
 
     def _apply_window_radius(self):
-        maxed = bool(self.windowState() & Qt.WindowState.WindowMaximized)
-        r = 0 if maxed else 18
+        """背景层与内容层的位置。
+
+        * **背景层**（本窗口自己画的那层毛玻璃）：普通窗口带 18px 圆角；
+          全屏 / 最大化时改成直角、铺满整个屏幕 —— 屏幕边缘不该再出现圆角。
+        * **内容层**（侧栏 + 主卡片）：**两种状态下都保持自己的圆角**，
+          并且离屏幕边缘只留一道窄边（12px）。原来全屏时边距直接设成 0，
+          卡片圆角被屏幕边界切掉，看着像贴边的一块板。
+        """
+        full = self._is_full_window()
+        r = 0 if full else 18
+        margins = (12, 10, 12, 12) if full else (22, 14, 22, 18)
+        if margins != self._content_margins:
+            self._content_margins = margins
+            self.outer.setContentsMargins(*margins)
         if r == self._radius:
             return
         self._radius = r
-        m = 0 if maxed else 22
-        self.outer.setContentsMargins(m, 0 if maxed else 14, m, 0 if maxed else 18)
         self.update()
 
     def paintEvent(self, event):
@@ -627,6 +648,8 @@ class MainWindow(QWidget):
             #   3) 最后重建当前页，新控件直接继承新样式，不用再刷一次。
             self._drop_pages_for_theme()
         theme.apply_global_qss()
+        # 主题换了，存活的 tooltip 窗口也要跟着换色。
+        tooltip_fix.refresh(QApplication.instance())
         self._glass_ver = -1
         self.titlebar.apply_theme()
         self.titlebar.theme_btn.icon_name = "sun" if theme.MODE == "dark" else "moon"

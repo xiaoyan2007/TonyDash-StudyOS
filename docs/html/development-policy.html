@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>开发约定 · TonyDash 学习终端</title>
+<style>
+:root {
+  --bg: #f6f8fc;
+  --panel: #ffffff;
+  --ink: #1b1d22;
+  --ink-soft: #55595f;
+  --ink-faint: #8a8f98;
+  --line: #e3e7ef;
+  --accent: #0a6cff;
+  --accent-soft: #e8f1ff;
+  --code-bg: #f2f4f8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161c;
+    --panel: #1b1e26;
+    --ink: #e8eaf0;
+    --ink-soft: #a8adb8;
+    --ink-faint: #767c88;
+    --line: #2a2f3a;
+    --accent: #5aa2ff;
+    --accent-soft: #1d2b42;
+    --code-bg: #232833;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.75 -apple-system, "Segoe UI", "Microsoft YaHei UI",
+        "PingFang SC", "Hiragino Sans GB", sans-serif;
+}
+.wrap { max-width: 960px; margin: 0 auto; padding: 40px 24px 96px; }
+header.top {
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  padding: 18px 24px;
+  position: sticky; top: 0; z-index: 10;
+}
+header.top .inner {
+  max-width: 960px; margin: 0 auto;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+header.top .brand { font-weight: 700; letter-spacing: .2px; }
+header.top nav { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+header.top nav a {
+  color: var(--ink-soft); text-decoration: none; font-size: 14px;
+  padding: 6px 10px; border-radius: 8px;
+}
+header.top nav a:hover { background: var(--accent-soft); color: var(--accent); }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.8em 0 .6em; }
+h1 { font-size: 1.9em; margin-top: .2em; }
+h2 {
+  font-size: 1.35em; padding-bottom: .3em;
+  border-bottom: 1px solid var(--line);
+}
+h3 { font-size: 1.1em; }
+p { margin: .9em 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 1.4em; }
+li { margin: .35em 0; }
+code {
+  background: var(--code-bg); padding: .12em .4em;
+  border-radius: 5px; font-size: .88em;
+  font-family: "Cascadia Mono", Consolas, monospace;
+}
+pre {
+  background: var(--code-bg); border: 1px solid var(--line);
+  border-radius: 10px; padding: 14px 16px; overflow-x: auto;
+}
+pre code { background: none; padding: 0; font-size: .86em; line-height: 1.6; }
+blockquote {
+  margin: 1em 0; padding: .6em 1em;
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft); border-radius: 0 8px 8px 0;
+}
+blockquote p { margin: .2em 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+.table-wrap { overflow-x: auto; margin: 1.2em 0; }
+table {
+  border-collapse: collapse; width: 100%; font-size: .94em;
+  background: var(--panel);
+}
+th, td {
+  border: 1px solid var(--line); padding: 8px 11px;
+  text-align: left; vertical-align: top;
+}
+th { background: var(--accent-soft); font-weight: 600; }
+tr:nth-child(even) td { background: color-mix(in srgb, var(--bg) 55%, transparent); }
+img { max-width: 100%; border-radius: 8px; }
+.meta { color: var(--ink-faint); font-size: 14px; margin-top: 8px; }
+.card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 18px 20px; margin: 14px 0;
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; background: var(--accent-soft);
+  color: var(--accent);
+}
+.tag-missing { background: #fff1e6; color: #b45309; }
+.tag-have { background: #e8f7ee; color: #147a43; }
+@media (prefers-color-scheme: dark) {
+  .tag-missing { background: #3a2a17; color: #f0b259; }
+  .tag-have { background: #16351f; color: #4ade80; }
+}
+.nav-toc {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px 18px; margin: 18px 0 26px;
+}
+.chk { display: grid; gap: 10px; }
+.chk-item {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 13px 16px;
+}
+.chk-item h4 {
+  margin: 0 0 5px; font-size: 1em;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.chk-item p { margin: .2em 0 0; color: var(--ink-soft); font-size: 14px; }
+.chk-item ul { margin: .4em 0 0; font-size: 14px; }
+.st {
+  font-size: 12px; font-weight: 600; padding: 2px 9px;
+  border-radius: 999px; white-space: nowrap;
+}
+.st-have { background: #e8f7ee; color: #147a43; }
+.st-part { background: #fff4e0; color: #9a5b00; }
+.st-no   { background: #fdecec; color: #a4262c; }
+.st-skip { background: #eceff4; color: #5b6472; }
+.idea {
+  background: var(--panel); border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 12px 0;
+}
+.idea h4 { margin: 0 0 6px; font-size: 1.02em; }
+.idea p { margin: .3em 0; color: var(--ink-soft); }
+.idea .shape { color: var(--ink); }
+.kv { color: var(--ink-faint); font-size: 13px; }
+@media (prefers-color-scheme: dark) {
+  .st-have { background: #16351f; color: #4ade80; }
+  .st-part { background: #3a2f17; color: #f0b259; }
+  .st-no   { background: #3d1f21; color: #fca5a5; }
+  .st-skip { background: #262b33; color: #9aa3b0; }
+}
+.nav-toc summary { cursor: pointer; font-weight: 600; }
+.nav-toc ol { margin: .6em 0 0; }
+footer {
+  margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
+  color: var(--ink-faint); font-size: 14px;
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="inner">
+  <span class="brand">TonyDash 学习终端</span>
+  <nav><a href="index.html">首页</a><a href="settings-checklist.html">设置页清单</a><a href="next-steps.html">后续开发思路</a><a href="beta-1.6-plan.html">Beta 1.6 计划</a><a href="development-policy.html" aria-current="page">开发约定</a><a href="roadmap-2026-11.html">现状与计划</a><a href="research-2026-11.html">竞品调研</a><a href="audit-2026-12.html">审计报告</a><a href="readme.html">README</a><a href="success.html">发布手册</a></nav>
+</div></header>
+<main class="wrap">
+<details class="nav-toc"><summary>本页目录</summary><ol><li><a href="#0-总纲-三条不可动摇的约束">0. 总纲：三条不可动摇的约束</a></li><li><a href="#一-lab-是独立开发的实验性内容">一、lab/ 是独立开发的实验性内容</a></li><li><a href="#1-1-这条约定是什么">1.1 这条约定是什么</a></li><li><a href="#1-2-lab-现在的实际形态">1.2 lab/ 现在的实际形态</a></li><li><a href="#1-3-什么进-lab-什么不进">1.3 什么进 lab/，什么不进</a></li><li><a href="#1-4-lab-的工作流程-约定-不是路线图">1.4 lab/ 的工作流程（约定，不是路线图）</a></li><li><a href="#1-5-lab-的卫生要求">1.5 lab/ 的卫生要求</a></li><li><a href="#1-6-和主程序的边界">1.6 和主程序的边界</a></li><li><a href="#二-允许使用-python-之外的编程语言">二、允许使用 Python 之外的编程语言</a></li><li><a href="#2-1-这条约定是什么">2.1 这条约定是什么</a></li><li><a href="#2-2-选型判据-五问">2.2 选型判据（五问）</a></li><li><a href="#2-3-建议分层">2.3 建议分层</a></li><li><a href="#2-4-引入新语言必须写进项目文档的四条约束">2.4 引入新语言必须写进项目文档的四条约束</a></li><li><a href="#2-5-引入后的形态要求">2.5 引入后的形态要求</a></li><li><a href="#2-6-分层决策速查">2.6 分层决策速查</a></li><li><a href="#三-通用工程约定-跨语言-跨目录都适用">三、通用工程约定（跨语言、跨目录都适用）</a></li><li><a href="#3-1-文档">3.1 文档</a></li><li><a href="#3-2-测试与自检">3.2 测试与自检</a></li><li><a href="#3-3-数据安全-比功能更重要">3.3 数据安全（比功能更重要）</a></li><li><a href="#3-4-界面一致性">3.4 界面一致性</a></li><li><a href="#3-5-性能底线">3.5 性能底线</a></li><li><a href="#3-6-注释与提交">3.6 注释与提交</a></li><li><a href="#四-一页速查">四、一页速查</a></li><li><a href="#五-一句话总结">五、一句话总结</a></li></ol></details><h1 id="开发约定-tonydash-学习终端">开发约定 —— TonyDash 学习终端</h1>
+<blockquote><p>这份文档规定<strong>「怎么干活」的边界和判据</strong>，不规定某个功能的具体实现步骤。 三条主线：① <code>lab/</code> 是实验性内容的独立开发区；② 允许引入 Python 之外的编程语言；③ 一切决策都要回到「桌面端、本地、无账号、秒启动、小体积」这条产品宪法。  相关文档：<a href="beta-1.6-plan.md">docs/beta-1.6-plan.md</a>（本版做什么）、<a href="roadmap-2026-11.md">docs/roadmap-2026-11.md</a>（版本边界）、<a href="next-steps-ideas.md">docs/next-steps-ideas.md</a>（功能形态）。</p></blockquote>
+<hr />
+<h2 id="0-总纲-三条不可动摇的约束">0. 总纲：三条不可动摇的约束</h2>
+<p>在讨论任何技术选型之前，先确认这三条不成立 —— 不成立就不做，无论多炫。</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">约束</th><th style="text-align:left">含义</th><th style="text-align:left">判定方法</th></tr></thead><tbody><tr><td style="text-align:left"><strong>纯本地</strong></td><td style="text-align:left">用户的课表、待办、考试、单词本<strong>永远留在用户机器上</strong></td><td style="text-align:left">任何新功能若必须把用户数据发到远端才能工作 → 不做</td></tr><tr><td style="text-align:left"><strong>秒级启动、小体积</strong></td><td style="text-align:left">装完不占地方，开机不拖慢系统</td><td style="text-align:left">任何新功能若显著增加安装包体积或启动时间 → 先砍功能，不砍约束</td></tr><tr><td style="text-align:left"><strong>无账号、无广告、无订阅墙</strong></td><td style="text-align:left">核心功能永久免费、永久本地</td><td style="text-align:left">任何需要注册/登录才能用的新功能 → 不做</td></tr></tbody></table></div>
+<blockquote><p>研究结论反复指向同一件事：课表类软件塌方的原因不是功能少，而是<strong>广告、账号、包体</strong>。所以下面所有「允许」都是有条件的允许。</p></blockquote>
+<hr />
+<h2 id="一-lab-是独立开发的实验性内容">一、<code>lab/</code> 是独立开发的实验性内容</h2>
+<h3 id="1-1-这条约定是什么">1.1 这条约定是什么</h3>
+<p><strong><code>lab/</code> 是新功能的独立开发区。</strong> 较大体量的实验性内容（新的导入通道、新的学习工具、新的解析器形态）<strong>先在 <code>lab/</code> 里独立成型、独立验证</strong>，跑通了再决定要不要并入主程序。</p>
+<p>已经有两个成熟案例：</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">实验功能</th><th style="text-align:left">现在的状态</th><th style="text-align:left">已并入主程序</th></tr></thead><tbody><tr><td style="text-align:left">课表导入（Excel / CSV / 教务截图 OCR / 粘贴文本 / PDF）</td><td style="text-align:left"><code>lab/labkit/ttimport/</code> 已成型，137 项自检全绿</td><td style="text-align:left">✅ 已并入（<code>campus_planner/labkit/ttimport/</code>）</td></tr><tr><td style="text-align:left">词典查询 + 单词本（有道查词 / 翻译 / 发音缓存 / 离线词库）</td><td style="text-align:left"><code>lab/labkit/wordbook/</code> 已成型，27 项活体自检全绿</td><td style="text-align:left">✅ 已并入（<code>campus_planner/labkit/wordbook/</code>）</td></tr></tbody></table></div>
+<p><strong>注意这两条都已经并入主程序了</strong> —— <code>lab/</code> 不是「废弃区」，不是「临时草稿堆」，而是<strong>先在这里验证、再进主线</strong>的固定流程。历史上它已经成功产出两个正式功能，说明这条路是通的。</p>
+<h3 id="1-2-lab-现在的实际形态">1.2 <code>lab/</code> 现在的实际形态</h3>
+<pre><code>lab/
+├─ main.py                     独立入口：一个 PySide6 窗口，左侧导航 + 三个页面
+├─ run_import.py               课表导入的命令行入口 / 活体自检
+├─ run_tests.py                单元测试发现器
+│
+├─ labkit/                     可被主程序「整包复制走」的代码包
+│  ├─ common/                  paths（路径）· storage（原子写 JSON / schema 迁移）· bridge（主程序桥接）
+│  ├─ ttimport/                课表导入：models / weeks / fields / cell_parser / text_parser
+│  │                           / tabular / ocr / pdf_parser / list_parser / merge / progress / api
+│  ├─ wordbook/                词典查询 + 单词本：models / parser / client / audio / store
+│  │                           / offline / service / api
+│  └─ ui/                      界面层：kit（控件门面）· import_page / word_page / wordbook_page
+│                             / entry_view / media
+│
+├─ tools/                      自检与样例脚本（*_smoke.py 系列）
+├─ tests/                      单元测试
+├─ samples/                    自动生成的样例（CSV / Excel / 截图 / 粘贴文本）
+├─ _data/                      开发期数据（导入结果、单词本、截图、发音、缓存）
+├─ _research/                  调研资料与一次性探测脚本
+└─ .venv/                      带 onnxruntime 的独立虚拟环境（仅截图 OCR 需要）</code></pre>
+<p>三条已经成型的规矩，值得继续保持：</p>
+<ol><li><strong>数据绝不写进主程序的数据目录</strong>。<code>lab/</code> 的所有产出落在 <code>lab/_data/</code>，主程序的 <code>%APPDATA%\CampusPlanner</code> 在开发期是只读的。</li></ol>
+<ol><li><strong>主程序只被「只读引用」</strong>。<code>lab/labkit/common/bridge.py</code> 尝试 import <code>campus_planner.theme</code> / <code>widgets</code> / <code>core</code>；命中就复用主程序控件（保证界面长得一模一样），不命中就退回 <code>lab/labkit/ui/kit.py</code> 的兜底控件。<strong>页面代码只写一遍，两处维护必然漂移</strong>这条被规避了。</li></ol>
+<ol><li><strong>每个功能包只有一个门面</strong>。<code>ttimport/api.py</code> 与 <code>wordbook/api.py</code> 是对外唯一入口，并入主程序时只需要引用门面。</li></ol>
+<h3 id="1-3-什么进-lab-什么不进">1.3 什么进 <code>lab/</code>，什么不进</h3>
+<p><strong>该进 <code>lab/</code> 的信号</strong>（满足任意一条）：</p>
+<ul><li>涉及<strong>新的数据来源</strong>（新的教务格式、新的文件类型、新的截图形态）。</li></ul>
+<ul><li>涉及<strong>新的外部依赖</strong>（新的推理运行时、新的词库、新的网络来源）。</li></ul>
+<ul><li>体量上预计<strong>超过一个功能包</strong>（多文件、多页面、多自检）。</li></ul>
+<ul><li>需要<strong>反复试错</strong>（准确率不够、要跑很多样本、要对比多种方案）。</li></ul>
+<ul><li>需要<strong>独立验证</strong>才敢并入（能不能通过自检、失败时是什么形态）。</li></ul>
+<p><strong>不该进 <code>lab/</code> 的信号</strong>：</p>
+<ul><li>只是<strong>修一个 bug</strong> 或<strong>加一个小开关</strong> → 直接改主程序。</li></ul>
+<ul><li>只是<strong>给已有功能补一条规则</strong>（比如再加一种粘贴文本的表头别名）→ 直接改主程序里的对应解析器。</li></ul>
+<ul><li>需要<strong>和主程序现有页面强耦合</strong>（比如主页上的一个新卡片）→ 大概率直接改主程序。</li></ul>
+<h3 id="1-4-lab-的工作流程-约定-不是路线图">1.4 <code>lab/</code> 的工作流程（约定，不是路线图）</h3>
+<pre><code>① 立题            在 lab/ 下开一个新功能包，先写清楚：它解决什么问题、输入输出是什么
+② 独立可运行      能在不碰主程序的情况下单独跑起来（窗口 / 命令行 / 自检脚本）
+③ 自检过关       有 *_smoke.py 之类的活体自检，改完跑一遍，全绿才算完成
+④ 评估并入        决定：并入 / 继续在 lab / 砍掉
+⑤ 并入主程序      复制代码包 → 加页面 → 挂进主程序导航 → 数据独立存放
+⑥ 回归            主程序全套测试 + 打包版自检，全绿</code></pre>
+<p><strong>第 ③ 步是硬门槛</strong>：没有活体自检的功能不算在 <code>lab/</code> 里开发完。已有的自检命令写在 <code>lab/README.md</code> 第三节，改动后至少跑一遍。</p>
+<p><strong>第 ⑤ 步的两条经验</strong>（来自词库的整合过程）：</p>
+<ul><li><strong>代码包整体复制，不做「半截复用」</strong>。<code>labkit/wordbook/</code> 整个搬进 <code>campus_planner/labkit/wordbook/</code>，而不是把其中几个文件挑出来 —— 挑出来的版本会立刻开始漂移。</li></ul>
+<ul><li><strong>数据文件保持独立</strong>。单词本单独存 <code>wordbook.json</code>，主程序 <code>data.json</code> 里只存路径指针。这样将来升级存储格式不会清空用户生词，也不影响主程序现有数据。<strong>凡是「用户长期积累的东西」，一律独立文件 + 指针引用</strong>。</li></ul>
+<h3 id="1-5-lab-的卫生要求">1.5 <code>lab/</code> 的卫生要求</h3>
+<ul><li><code>lab/_data/</code>、<code>lab/_dist/</code>、<code>lab/_build/</code>、<code>lab/.venv/</code> 是本地产物，<strong>不进版本库</strong>。</li></ul>
+<ul><li><code>lab/_research/</code> 里的第三方仓库副本（如 <code>timetable-reminder</code>、<code>zju-ical-py</code> 等）<strong>只作为参考读物</strong>，不复制其代码进本项目。</li></ul>
+<ul><li><code>lab/</code> 里的代码注释习惯与主程序一致：<strong>写「为什么」而不是「是什么」</strong>，踩过的坑就地记下来（<code>lab/README.md</code> 里对 onnxruntime 的 VC 运行库问题、PDF 旋转 90° 的坐标问题都有记录）。</li></ul>
+<ul><li>Windows 上跑 Qt 脚本一律加 <code>-u</code>，中文环境加 <code>PYTHONIOENCODING=utf-8</code> —— 这条已写进 <code>lab/README.md</code>，别重复踩。</li></ul>
+<h3 id="1-6-和主程序的边界">1.6 和主程序的边界</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left"></th><th style="text-align:left"><code>lab/</code></th><th style="text-align:left">主程序（<code>campus_planner/</code>）</th></tr></thead><tbody><tr><td style="text-align:left">写用户真实数据</td><td style="text-align:left">❌ 永远不写</td><td style="text-align:left">✅</td></tr><tr><td style="text-align:left">依赖主程序存在</td><td style="text-align:left">❌ 不能（用兜底实现）</td><td style="text-align:left">—</td></tr><tr><td style="text-align:left">引用主程序</td><td style="text-align:left">✅ 只读引用主题/控件</td><td style="text-align:left">—</td></tr><tr><td style="text-align:left">面向用户发布</td><td style="text-align:left">❌ 不发布</td><td style="text-align:left">✅</td></tr><tr><td style="text-align:left">单元测试</td><td style="text-align:left">✅ 自带</td><td style="text-align:left">✅ <code>tests/</code> 全套</td></tr></tbody></table></div>
+<p><strong>主程序反过来也不能反向依赖 <code>lab/</code></strong>：<code>lab/</code> 是试验田，主程序是产品，主程序不能因为实验田被删掉就崩。</p>
+<hr />
+<h2 id="二-允许使用-python-之外的编程语言">二、允许使用 Python 之外的编程语言</h2>
+<h3 id="2-1-这条约定是什么">2.1 这条约定是什么</h3>
+<p>TonyDash <strong>不再坚持「纯 Python 单一构建」</strong>。</p>
+<p>在 Windows 桌面、目标用户机器配置未知、用户<strong>不装任何开发环境</strong>、安装包体积敏感、启动速度敏感的这组现实约束下，为了<strong>更好的表现效果、更好的功能、更好的性能</strong>，<strong>允许引入其他编程语言</strong>。</p>
+<p>这不是「技术洁癖」问题，是三个现实问题：</p>
+<ol><li><strong>有些事 Python 做不好</strong>（毫秒级的常驻响应、极小的常驻内存、与系统深度集成的小工具）。</li></ol>
+<ol><li><strong>有些事 Python 做得太重</strong>（一个几十 KB 的小功能，拖进一个几十 MB 的运行时里）。</li></ol>
+<ol><li><strong>用户不为「技术统一」付钱</strong>。用户只关心「快不快、装的大不大、能不能用」。</li></ol>
+<p><strong>但同时必须承认代价</strong>：多语言 = 多构建链 = 多倍维护成本 = 更多「在本机能跑、在别人机器上跑不起来」的坑。所以这条约定是<strong>有闸门的</strong>，不是「随便加」。</p>
+<h3 id="2-2-选型判据-五问">2.2 选型判据（五问）</h3>
+<p>引入任何非 Python 组件之前，逐条回答。<strong>有两条答不上来就不要做。</strong></p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">#</th><th style="text-align:left">判据</th><th style="text-align:left">怎么判断</th></tr></thead><tbody><tr><td style="text-align:left">①</td><td style="text-align:left"><strong>用户能感知吗？</strong></td><td style="text-align:left">这个组件带来的差别，用户能说出来吗（「打开快了 0.3 秒」「提醒更准了」）？纯内部优雅不算。</td></tr><tr><td style="text-align:left">②</td><td style="text-align:left"><strong>Python 真的做不好吗？</strong></td><td style="text-align:left">是「Python 表达不了/性能不够」，还是「我懒得写」？后者不成立。</td></tr><tr><td style="text-align:left">③</td><td style="text-align:left"><strong>值不值它的代价？</strong></td><td style="text-align:left">引入它要多付的维护/体积/构建成本，换来的收益是否明显大于零？</td></tr><tr><td style="text-align:left">④</td><td style="text-align:left"><strong>用户机器跑得动吗？</strong></td><td style="text-align:left">目标用户是普通笔记本（无开发环境、可能 4–8GB 内存、集显）。引入的组件在这台机器上是否<strong>开箱即用、无需装运行时、无需装编译器、无需管理员权限</strong>？</td></tr><tr><td style="text-align:left">⑤</td><td style="text-align:left"><strong>出问题时谁背？</strong></td><td style="text-align:left">一个只有作者自己能复现的构建，这个产品不能收。<strong>必须有一条「别人也能跑起来」的路径。</strong></td></tr></tbody></table></div>
+<h3 id="2-3-建议分层">2.3 建议分层</h3>
+<h4 id="第-0-层-坚决留在-python-默认层">第 0 层：坚决留在 Python（默认层）</h4>
+<p><strong>绝大多数功能都该在这一层。</strong> 这一层没有例外条款。</p>
+<ul><li>界面（所有页面、所有控件、所有主题与毛玻璃绘制）。</li></ul>
+<ul><li>数据模型与存储、课表网格绘制、考试倒计时、待办逻辑。</li></ul>
+<ul><li>一切<strong>业务规则</strong>：周次换算、冲突检测、导入结果的字段判定。</li></ul>
+<ul><li>所有<strong>跟随主程序主题</strong>的东西。</li></ul>
+<ul><li>一切<strong>用户能改、会立刻看到变化</strong>的设置项。</li></ul>
+<p><strong>理由</strong>：主程序是 PySide6 + Python 3.14 写的（见 <code>docs/audit-2026-12.md</code>）。留在 Python 意味着界面一致、数据一致、测试网一致（<code>tests/</code> 现在 217 项全绿），<strong>一份代码一套文档一个构建</strong>。</p>
+<h4 id="第-1-层-优先考虑非-python-候选区">第 1 层：优先考虑非 Python（候选区）</h4>
+<p>出现以下形态时，<strong>先评估非 Python</strong>，再决定：</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">场景</th><th style="text-align:left">为什么 Python 吃力</th><th style="text-align:left">期望的收益</th></tr></thead><tbody><tr><td style="text-align:left"><strong>常驻桌面小组件 / 托盘常驻</strong></td><td style="text-align:left">需要「极低内存 + 极低 CPU + 秒开 + 深度融入系统外观」；PySide6 进程常驻代价不小</td><td style="text-align:left">桌面上放一张卡片不吃资源</td></tr><tr><td style="text-align:left"><strong>全局热键 / 跨窗口输入捕获</strong></td><td style="text-align:left">需要低层输入钩子</td><td style="text-align:left">任何软件里按一下就能记待办</td></tr><tr><td style="text-align:left"><strong>独立小工具进程</strong>（更新器、崩溃收集、诊断导出）</td><td style="text-align:left">一个几十行功能拖动整个运行时</td><td style="text-align:left">单文件、零依赖、启动即退</td></tr><tr><td style="text-align:left"><strong>超长文本 / 大批量解析的热路径</strong></td><td style="text-align:left">正则与文本处理在高数据量下成为瓶颈</td><td style="text-align:left">导入更快、更稳</td></tr><tr><td style="text-align:left"><strong>需要编译级确定的资源占用</strong></td><td style="text-align:left">Python 内存基线高</td><td style="text-align:left">托盘常驻更轻</td></tr></tbody></table></div>
+<h4 id="第-2-层-明确不引入-黑名单">第 2 层：明确不引入（黑名单）</h4>
+<ul><li><strong>JavaScript / TypeScript 运行时</strong>：桌面端没有增益，只增体积。</li></ul>
+<ul><li><strong>任何需要用户装运行时的方案</strong>（JRE、.NET Runtime、Node、Go Runtime）—— 用户机器上不装开发环境、不装运行时是硬约束。<strong>要引入的语言，必须能编译成「单文件 + 无运行时」的自包含产物。</strong></li></ul>
+<ul><li><strong>任何需要管理员权限或改系统设置的方案</strong>（装服务、装驱动、写注册表策略项）。</li></ul>
+<ul><li><strong>第二套 UI 栈</strong>（除小组件外，界面永远只有 PySide6 一套）—— 两套 UI 栈的长期维护负担会压垮一个单人项目。</li></ul>
+<h3 id="2-4-引入新语言必须写进项目文档的四条约束">2.4 引入新语言必须写进项目文档的四条约束</h3>
+<p>任何非 Python 组件，一旦确定引入，<strong>必须在项目文档里补齐下面四条</strong>（补不齐就不许合入）：</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">维度</th><th style="text-align:left">约束</th><th style="text-align:left">为什么</th></tr></thead><tbody><tr><td style="text-align:left"><strong>性能</strong></td><td style="text-align:left">明确它承担的是哪一段（哪一步、多大规模、多长时间），以及<strong>它比 Python 版本好在哪</strong>。没有对比数据就不算「更好的性能」。</td><td style="text-align:left">防止「因为喜欢这门语言」而不是「因为它更快」</td></tr><tr><td style="text-align:left"><strong>体积</strong></td><td style="text-align:left">明确它在安装包里占多少（目标：整个安装包 <strong>≤ 60MB</strong>，见 <code>docs/roadmap-2026-11.md</code> 的 Beta 1.8 方向）。<strong>引入一个组件要能说清它占了包体的百分之几。</strong></td><td style="text-align:left">臃肿是竞品塌方的直接原因</td></tr><tr><td style="text-align:left"><strong>安装</strong></td><td style="text-align:left">明确用户装完<strong>不需要任何额外操作</strong>：不装编译器、不装运行时、不改环境变量、不需要管理员权限。</td><td style="text-align:left">用户不装开发环境，这是产品的现实前提</td></tr><tr><td style="text-align:left"><strong>维护</strong></td><td style="text-align:left">明确谁维护、怎么构建、<strong>在别人的机器上怎么复现</strong>。至少要有一条「不用作者本人也能从头构建出这个组件」的路径。</td><td style="text-align:left">单人项目的最大风险是「只有我能编译」</td></tr></tbody></table></div>
+<h3 id="2-5-引入后的形态要求">2.5 引入后的形态要求</h3>
+<ul><li><strong>不破坏打包链路</strong>。发布产物仍然是「一个安装包 + 一个便携 zip」，用户双击即用。</li></ul>
+<ul><li><strong>不破坏纯本地</strong>。非 Python 组件不得引入任何联网行为；已有联网能力仅限词典查询。</li></ul>
+<ul><li><strong>不破坏可测试性</strong>。非 Python 组件也必须有自检（对应 <code>lab/tools/*_smoke.py</code> 与主程序 <code>--selftest</code> 的惯例）。</li></ul>
+<ul><li><strong>不引入第二个数据存储</strong>。用户数据仍只有主程序那一份；组件要么无状态，要么通过明确约定读写同一份数据。</li></ul>
+<ul><li><strong>失败要可降级</strong>。非 Python 组件加载失败时，主程序<strong>照常工作</strong>，并在设置页写明「某某能力不可用」+ 原因 + 重试入口 —— 参考 OCR 组件缺失时「询问 → 下载中心自动安装 → 装完进程内识别」的既有做法。</li></ul>
+<h3 id="2-6-分层决策速查">2.6 分层决策速查</h3>
+<pre><code>这个功能要做成什么样？
+  │
+  ├─ 是界面 / 业务规则 / 数据存储 / 跟主题联动
+  │     → 第 0 层：留在 Python。（默认，走这条）
+  │
+  └─ 是「常驻桌面的存在感」或「独立小工具」或「热路径」
+        │
+        ├─ Python 做不好吗？（不是「懒得写」）
+        │     否 → 留在 Python。
+        │
+        └─ 是 → 五问判据
+              ├─ 用户感知得到吗？   否 → 不做。
+              ├─ 值得维护代价吗？   否 → 不做。
+              ├─ 目标机器跑得动吗？ 否 → 换方案或不做。
+              ├─ 别人能复现构建吗？ 否 → 先解决构建可复现。
+              └─ 全过 → 允许引入，并写进项目文档的四条约束
+                        （性能 / 体积 / 安装 / 维护）</code></pre>
+<hr />
+<h2 id="三-通用工程约定-跨语言-跨目录都适用">三、通用工程约定（跨语言、跨目录都适用）</h2>
+<h3 id="3-1-文档">3.1 文档</h3>
+<ul><li>文档以 Markdown 放在 <code>docs/</code>，<strong>网页版由 <code>tools/build_docs_html.py</code> 自动生成</strong>（纯标准库），改完文档记得重新生成。</li></ul>
+<ul><li>新增功能要同步更新：<code>README.md</code> 的「功能」与「项目结构」、<code>campus_planner/changelog.py</code> 的更新日志、<code>docs/</code> 里对应的清单文档（设置页清单、后续开发思路）。</li></ul>
+<ul><li><strong>文档写「为什么」</strong>：踩过的坑、判据、结论比结论本身更有价值。</li></ul>
+<h3 id="3-2-测试与自检">3.2 测试与自检</h3>
+<ul><li><code>py -m unittest discover -s tests -q</code> —— 单元测试</li></ul>
+<ul><li><code>py main.py --selftest</code> —— 离屏自检</li></ul>
+<ul><li><code>py main.py --ocr-selftest</code> —— 打包版内的下载 → 识别链</li></ul>
+<ul><li>三条固定自检命令（<code>docs/roadmap-2026-11.md</code> 第二节记着）：</li></ul>
+<ul><li><strong>新功能必须配自检</strong>，且自检要<strong>真的跑通那条链路</strong>，不是只断言函数返回。</li></ul>
+<ul><li>测试<strong>不得写真实用户目录</strong>（有专门的隔离守卫用例钉着这条）。</li></ul>
+<h3 id="3-3-数据安全-比功能更重要">3.3 数据安全（比功能更重要）</h3>
+<ul><li>用户数据<strong>永远不能被静默改写</strong>。凡是会动用户数据的自动化，一律<strong>先预览、后确认</strong>（<code>docs/next-steps-ideas.md</code> 的「AI 只干脏活」原则）。</li></ul>
+<ul><li>写入用<strong>原子写</strong>（<code>lab/labkit/common/storage.py</code> 已有实现），避免断电/崩溃写坏数据。</li></ul>
+<ul><li>改数据前<strong>先快照</strong>（仓库根目录有 <code>backup.py</code>）。</li></ul>
+<ul><li>危险操作（清空数据、覆盖导入）单独放、明确二次确认、不和外观开关并排。</li></ul>
+<h3 id="3-4-界面一致性">3.4 界面一致性</h3>
+<ul><li>界面<strong>只有 PySide6 一套</strong>，主题与控件从 <code>campus_planner/theme.py</code> / <code>widgets.py</code> 取。实验代码通过 <code>bridge.py</code> 复用，<strong>不复制一份主题</strong>。</li></ul>
+<ul><li>深浅主题<strong>全页面重建验证</strong>，不允许出现「某个角落没跟随主题」。</li></ul>
+<ul><li>危险 / 破坏性操作在视觉上必须与日常操作区分开。</li></ul>
+<h3 id="3-5-性能底线">3.5 性能底线</h3>
+<ul><li><strong>秒级启动</strong>是产品宪法里的一条，不是优化项。</li></ul>
+<ul><li>常驻功能（托盘、小组件）<strong>不得明显占用 CPU 与内存</strong>，不得抢焦点。</li></ul>
+<ul><li>耗时操作（导入、识别、大批量解析）<strong>必须在后台线程</strong>，界面不卡死，并给出可读的进度。</li></ul>
+<ul><li>大文件 / 长文本处理要有<strong>明确的上限或提示</strong>，不要让用户以为程序死了。</li></ul>
+<h3 id="3-6-注释与提交">3.6 注释与提交</h3>
+<ul><li>注释写<strong>为什么</strong>，不写「是什么」；踩过的坑就地记录（<code>lab/README.md</code> 里 onnxruntime 的 VC 运行库问题、PDF 旋转 90° 的坐标问题都是范例）。</li></ul>
+<ul><li>提交前跑一遍三条自检命令 + <code>python tools/build_docs_html.py</code>。</li></ul>
+<ul><li><strong>每次版本发布按 <code>success.md</code> 的清单逐条走</strong>：备份 → 测试 → 打包 → 三件套 → 中立副本 → 更新日志 → 提交。</li></ul>
+<hr />
+<h2 id="四-一页速查">四、一页速查</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">问题</th><th style="text-align:left">答案</th></tr></thead><tbody><tr><td style="text-align:left">新功能从哪开始？</td><td style="text-align:left"><strong>先在 <code>lab/</code> 立题</strong>，独立跑通、独立自检，再决定并入与否</td></tr><tr><td style="text-align:left">什么直接改主程序？</td><td style="text-align:left">小 bug、小开关、补一条解析规则 —— 不进 <code>lab/</code></td></tr><tr><td style="text-align:left"><code>lab/</code> 能写用户数据吗？</td><td style="text-align:left"><strong>永远不能</strong>，一律落 <code>lab/_data/</code></td></tr><tr><td style="text-align:left"><code>lab/</code> 能依赖主程序吗？</td><td style="text-align:left">只能<strong>只读引用</strong>，主程序不在旁边也要能跑</td></tr><tr><td style="text-align:left">可以写别的语言吗？</td><td style="text-align:left"><strong>可以</strong>，但要过五问判据 + 补齐四条文档约束</td></tr><tr><td style="text-align:left">界面能用别的语言吗？</td><td style="text-align:left"><strong>不能</strong>，除小组件外永远只有 PySide6 一套</td></tr><tr><td style="text-align:left">引入的组件能给用户装什么？</td><td style="text-align:left"><strong>什么都不用装</strong>，自包含、无运行时、无管理员权限</td></tr><tr><td style="text-align:left">用户数据有几份？</td><td style="text-align:left"><strong>一份</strong>（用户长期积累的除外，如单词本，走「独立文件 + 指针引用」）</td></tr><tr><td style="text-align:left">自动化能直接改用户数据吗？</td><td style="text-align:left"><strong>不能</strong>，一律先预览后确认</td></tr><tr><td style="text-align:left">新功能忘了写文档？</td><td style="text-align:left">README 功能表 + changelog + <code>docs/</code> 清单 + <code>update log/</code> + 重新生成网页版</td></tr></tbody></table></div>
+<hr />
+<h2 id="五-一句话总结">五、一句话总结</h2>
+<blockquote><p><strong><code>lab/</code> 是试验田，<code>campus_planner/</code> 是产品；实验田里的东西先活下来再上生产线。</strong>  <strong>语言是工具不是信仰</strong> —— 需要的时候可以用，但每一次引入都要能回答四个问题：更快吗？更小吗？用户要装东西吗？除了我谁能构建它？  <strong>所有决定最终都要回到产品宪法：纯本地、无账号、无广告、秒启动、小体积。</strong></p></blockquote>
+<footer>由 <code>tools/build_docs_html.py</code> 从 Markdown 自动生成 · 源码为准</footer>
+</main>
+</body>
+</html>

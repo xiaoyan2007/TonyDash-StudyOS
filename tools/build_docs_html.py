@@ -501,6 +501,8 @@ NAV_ITEMS = [
     ("index.html", "首页"),
     ("settings-checklist.html", "设置页清单"),
     ("next-steps.html", "后续开发思路"),
+    ("beta-1.6-plan.html", "Beta 1.6 计划"),
+    ("development-policy.html", "开发约定"),
     ("roadmap-2026-11.html", "现状与计划"),
     ("research-2026-11.html", "竞品调研"),
     ("audit-2026-12.html", "审计报告"),
@@ -532,6 +534,8 @@ def toc(body_html: str) -> str:
 SOURCES = [
     ("docs/settings-checklist.md", "settings-checklist.html", "学习软件设置页内容清单"),
     ("docs/next-steps-ideas.md", "next-steps.html", "后续开发思路：功能形态与体验"),
+    ("docs/beta-1.6-plan.md", "beta-1.6-plan.html", "Beta 1.6 开发计划：功能形态与体验"),
+    ("docs/development-policy.md", "development-policy.html", "开发约定"),
     ("docs/roadmap-2026-11.md", "roadmap-2026-11.html", "现状报告与未来开发计划"),
     ("docs/research-2026-11.md", "research-2026-11.html", "大学生学习软件调研报告"),
     ("docs/audit-2026-12.md", "audit-2026-12.html", "全量代码审计报告"),
