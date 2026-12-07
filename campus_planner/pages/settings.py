@@ -224,7 +224,11 @@ class SettingsPage(QWidget):
         btn_row.addWidget(guide_btn)
         btn_row.addStretch(1)
         about.addLayout(btn_row)
-        version = widgets.label(f"版本 {core.APP_VERSION} · {core.APP_NAME}", 11.5, theme.C_SUB)
+        version = widgets.label(
+            f"版本 {core.APP_VERSION} · 更新于 {core.APP_RELEASE_DATE} · {core.APP_NAME}",
+            11.5,
+            theme.C_SUB,
+        )
         about.addWidget(version)
         self.grid.addWidget(about_card, 2, 1)
 

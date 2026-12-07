@@ -21,6 +21,43 @@ OUT = DOCS / "html"
 # ---------------------------------------------------------------- Markdown
 
 
+# ---- 跨文档链接改写 ------------------------------------------------
+# Markdown 源里的互链写的是 .md（如 ``[settings-checklist.md](settings-checklist.md)``），
+# 直接渲染成网页就是死链。要把它映射到生成的 html 文件名。
+MD_LINK_TO_HTML = {
+    "settings-checklist.md": "settings-checklist.html",
+    "next-steps-ideas.md": "next-steps.html",
+    "beta-1.6-plan.md": "beta-1.6-plan.html",
+    "td-new-version-skill.md": "td-new-version.html",
+    "development-policy.md": "development-policy.html",
+    "roadmap-2026-11.md": "roadmap-2026-11.html",
+    "research-2026-11.md": "research-2026-11.html",
+    "audit-2026-12.md": "audit-2026-12.html",
+    "README.md": "readme.html",
+    "success.md": "success.html",
+}
+
+
+def _rewrite_href(href: str) -> str:
+    """把 ``docs/xxx.md`` / ``xxx.md`` 改写成对应的 html 文件名。
+
+    路径里带目录前缀的（``docs/settings-checklist.md``）也认 —— 只取最后一段。
+    ``#锚点`` 原样保留；不是 md 的链接（http、相对图片路径）不动。
+    """
+    if not href or href.startswith(("#", "http://", "https://", "mailto:")):
+        return href
+    path, sep, anchor = href.partition("#")
+    norm = path.replace("\\", "/")
+    name = norm.rsplit("/", 1)[-1]
+    # 已经是 docs/html/xxx.html 的，网页版就在 docs/html/ 下，直接取文件名
+    if norm.startswith("docs/html/") and name.endswith(".html"):
+        return name + (("#" + anchor) if sep else "")
+    target = MD_LINK_TO_HTML.get(name)
+    if target is None:
+        return href
+    return target + (("#" + anchor) if sep else "")
+
+
 def _inline(text: str) -> str:
     """行内语法：代码 → 图片 → 链接 → 粗体 → 斜体。"""
     out = []
@@ -46,8 +83,9 @@ def _inline(text: str) -> str:
         if ch == "[":
             m = re.match(r"\[([^\]]+)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)", text[i:])
             if m:
+                href = _rewrite_href(m.group(2))
                 out.append(
-                    f'<a href="{html.escape(m.group(2))}">{_inline(m.group(1))}</a>')
+                    f'<a href="{html.escape(href)}">{_inline(m.group(1))}</a>')
                 i += m.end()
                 continue
         if ch == "*":
@@ -502,6 +540,7 @@ NAV_ITEMS = [
     ("settings-checklist.html", "设置页清单"),
     ("next-steps.html", "后续开发思路"),
     ("beta-1.6-plan.html", "Beta 1.6 计划"),
+    ("td-new-version.html", "发版收尾技能"),
     ("development-policy.html", "开发约定"),
     ("roadmap-2026-11.html", "现状与计划"),
     ("research-2026-11.html", "竞品调研"),
@@ -535,6 +574,7 @@ SOURCES = [
     ("docs/settings-checklist.md", "settings-checklist.html", "学习软件设置页内容清单"),
     ("docs/next-steps-ideas.md", "next-steps.html", "后续开发思路：功能形态与体验"),
     ("docs/beta-1.6-plan.md", "beta-1.6-plan.html", "Beta 1.6 开发计划：功能形态与体验"),
+    ("docs/td-new-version-skill.md", "td-new-version.html", "TD-new-version 技能说明：发版收尾流程"),
     ("docs/development-policy.md", "development-policy.html", "开发约定"),
     ("docs/roadmap-2026-11.md", "roadmap-2026-11.html", "现状报告与未来开发计划"),
     ("docs/research-2026-11.md", "research-2026-11.html", "大学生学习软件调研报告"),

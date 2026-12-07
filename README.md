@@ -242,6 +242,8 @@ py tools/build_docs_html.py    :: 重新生成 docs/html/ 下的全部网页
 | [现状与计划](docs/html/roadmap-2026-11.html) | 产品定位、版本路线、商业模式、明确不做的事 |
 | [竞品调研](docs/html/research-2026-11.html) | 课表 / 待办 / 单词类 App 的实测评分与痛点 |
 | [审计报告](docs/html/audit-2026-12.html) | 全量代码审计与各阶段修复状态总表 |
+| [Beta 1.6 计划](docs/html/beta-1.6-plan.html) | 本版要做的功能形态、明确不做清单与验收标准 |
+| [发版收尾技能](docs/html/td-new-version.html) | `td-new-version` 技能的收尾发版流程与验收清单 |
 | [README](docs/html/readme.html) · [发布手册](docs/html/success.html) | 本文件与发布流程 |
 
 ## 开发与测试
@@ -249,7 +251,7 @@ py tools/build_docs_html.py    :: 重新生成 docs/html/ 下的全部网页
 ```bat
 py -m unittest discover -s tests -v
 ```
-当前共 **244 项测试**（39 核心 + 6 待办 / 日志 + 33 GUI + 2 数据沙箱守卫 + 164 回归用例），全部离屏运行，无需真实显示器。回归用例在 `tests/test_regression_*.py`，逐条钉住已修过的缺陷；另有 `tests/_verify_b14.py` 逐条核对 Beta 1.4 的 9 项需求。
+当前共 **260 项测试**（39 核心 + 6 待办 / 日志 + 33 GUI + 2 数据沙箱守卫 + 180 回归用例），全部离屏运行，无需真实显示器。回归用例在 `tests/test_regression_*.py`，逐条钉住已修过的缺陷；另有 `tests/_verify_b14.py` 逐条核对 Beta 1.4 的 9 项需求。
 
 ```bat
 py tests/preview_app.py     :: 输出 tests/_shots/page_*.png

@@ -72,7 +72,13 @@ class TestVersionSingleSource(unittest.TestCase):
 
     def test_sync_check_passes_on_current_tree(self):
         """``--check`` 必须返回 0（版本已经同步好了）。"""
-        self.assertEqual(sync_version.sync(check=True), 0)
+        import contextlib
+        import io
+
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            ok = sync_version.sync(check=True) == 0
+        self.assertTrue(ok, buf.getvalue())
 
     def test_sync_preserves_line_endings(self):
         """改写版本不能把整个文件的换行符换掉。

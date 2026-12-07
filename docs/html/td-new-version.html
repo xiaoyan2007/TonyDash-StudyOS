@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TD-new-version 技能说明：发版收尾流程 · TonyDash 学习终端</title>
+<style>
+:root {
+  --bg: #f6f8fc;
+  --panel: #ffffff;
+  --ink: #1b1d22;
+  --ink-soft: #55595f;
+  --ink-faint: #8a8f98;
+  --line: #e3e7ef;
+  --accent: #0a6cff;
+  --accent-soft: #e8f1ff;
+  --code-bg: #f2f4f8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161c;
+    --panel: #1b1e26;
+    --ink: #e8eaf0;
+    --ink-soft: #a8adb8;
+    --ink-faint: #767c88;
+    --line: #2a2f3a;
+    --accent: #5aa2ff;
+    --accent-soft: #1d2b42;
+    --code-bg: #232833;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.75 -apple-system, "Segoe UI", "Microsoft YaHei UI",
+        "PingFang SC", "Hiragino Sans GB", sans-serif;
+}
+.wrap { max-width: 960px; margin: 0 auto; padding: 40px 24px 96px; }
+header.top {
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  padding: 18px 24px;
+  position: sticky; top: 0; z-index: 10;
+}
+header.top .inner {
+  max-width: 960px; margin: 0 auto;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+header.top .brand { font-weight: 700; letter-spacing: .2px; }
+header.top nav { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+header.top nav a {
+  color: var(--ink-soft); text-decoration: none; font-size: 14px;
+  padding: 6px 10px; border-radius: 8px;
+}
+header.top nav a:hover { background: var(--accent-soft); color: var(--accent); }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.8em 0 .6em; }
+h1 { font-size: 1.9em; margin-top: .2em; }
+h2 {
+  font-size: 1.35em; padding-bottom: .3em;
+  border-bottom: 1px solid var(--line);
+}
+h3 { font-size: 1.1em; }
+p { margin: .9em 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 1.4em; }
+li { margin: .35em 0; }
+code {
+  background: var(--code-bg); padding: .12em .4em;
+  border-radius: 5px; font-size: .88em;
+  font-family: "Cascadia Mono", Consolas, monospace;
+}
+pre {
+  background: var(--code-bg); border: 1px solid var(--line);
+  border-radius: 10px; padding: 14px 16px; overflow-x: auto;
+}
+pre code { background: none; padding: 0; font-size: .86em; line-height: 1.6; }
+blockquote {
+  margin: 1em 0; padding: .6em 1em;
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft); border-radius: 0 8px 8px 0;
+}
+blockquote p { margin: .2em 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+.table-wrap { overflow-x: auto; margin: 1.2em 0; }
+table {
+  border-collapse: collapse; width: 100%; font-size: .94em;
+  background: var(--panel);
+}
+th, td {
+  border: 1px solid var(--line); padding: 8px 11px;
+  text-align: left; vertical-align: top;
+}
+th { background: var(--accent-soft); font-weight: 600; }
+tr:nth-child(even) td { background: color-mix(in srgb, var(--bg) 55%, transparent); }
+img { max-width: 100%; border-radius: 8px; }
+.meta { color: var(--ink-faint); font-size: 14px; margin-top: 8px; }
+.card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 18px 20px; margin: 14px 0;
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; background: var(--accent-soft);
+  color: var(--accent);
+}
+.tag-missing { background: #fff1e6; color: #b45309; }
+.tag-have { background: #e8f7ee; color: #147a43; }
+@media (prefers-color-scheme: dark) {
+  .tag-missing { background: #3a2a17; color: #f0b259; }
+  .tag-have { background: #16351f; color: #4ade80; }
+}
+.nav-toc {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px 18px; margin: 18px 0 26px;
+}
+.chk { display: grid; gap: 10px; }
+.chk-item {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 13px 16px;
+}
+.chk-item h4 {
+  margin: 0 0 5px; font-size: 1em;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.chk-item p { margin: .2em 0 0; color: var(--ink-soft); font-size: 14px; }
+.chk-item ul { margin: .4em 0 0; font-size: 14px; }
+.st {
+  font-size: 12px; font-weight: 600; padding: 2px 9px;
+  border-radius: 999px; white-space: nowrap;
+}
+.st-have { background: #e8f7ee; color: #147a43; }
+.st-part { background: #fff4e0; color: #9a5b00; }
+.st-no   { background: #fdecec; color: #a4262c; }
+.st-skip { background: #eceff4; color: #5b6472; }
+.idea {
+  background: var(--panel); border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 12px 0;
+}
+.idea h4 { margin: 0 0 6px; font-size: 1.02em; }
+.idea p { margin: .3em 0; color: var(--ink-soft); }
+.idea .shape { color: var(--ink); }
+.kv { color: var(--ink-faint); font-size: 13px; }
+@media (prefers-color-scheme: dark) {
+  .st-have { background: #16351f; color: #4ade80; }
+  .st-part { background: #3a2f17; color: #f0b259; }
+  .st-no   { background: #3d1f21; color: #fca5a5; }
+  .st-skip { background: #262b33; color: #9aa3b0; }
+}
+.nav-toc summary { cursor: pointer; font-weight: 600; }
+.nav-toc ol { margin: .6em 0 0; }
+footer {
+  margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
+  color: var(--ink-faint); font-size: 14px;
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="inner">
+  <span class="brand">TonyDash 学习终端</span>
+  <nav><a href="index.html">首页</a><a href="settings-checklist.html">设置页清单</a><a href="next-steps.html">后续开发思路</a><a href="beta-1.6-plan.html">Beta 1.6 计划</a><a href="td-new-version.html" aria-current="page">发版收尾技能</a><a href="development-policy.html">开发约定</a><a href="roadmap-2026-11.html">现状与计划</a><a href="research-2026-11.html">竞品调研</a><a href="audit-2026-12.html">审计报告</a><a href="readme.html">README</a><a href="success.html">发布手册</a></nav>
+</div></header>
+<main class="wrap">
+<details class="nav-toc"><summary>本页目录</summary><ol><li><a href="#0-一句话">0. 一句话</a></li><li><a href="#1-技能身份">1. 技能身份</a></li><li><a href="#为什么名字是-td-new-version-而不是-td-new-version">为什么名字是 td-new-version 而不是 TD-new-version</a></li><li><a href="#2-四步流程总览">2. 四步流程总览</a></li><li><a href="#3-第一步-整理本版本做了什么">3. 第一步：整理本版本做了什么</a></li><li><a href="#3-1-先确定-当前版本到底是什么">3.1 先确定「当前版本到底是什么」</a></li><li><a href="#3-2-素材来源优先级">3.2 素材来源优先级</a></li><li><a href="#3-3-硬性要求-区分-已做完-与-计划做">3.3 硬性要求：区分「已做完」与「计划做」</a></li><li><a href="#3-4-写法">3.4 写法</a></li><li><a href="#4-第二步-更新两处更新日志">4. 第二步：更新两处更新日志</a></li><li><a href="#4-1-应用内更新日志-campus_planner-changelog-py">4.1 应用内更新日志 campus_planner/changelog.py</a></li><li><a href="#4-2-update-log-目录的-txt">4.2 update log/ 目录的 txt</a></li><li><a href="#4-3-同步文档">4.3 同步文档</a></li><li><a href="#5-第三步-核对版本号与更新日期-不得出错">5. 第三步：核对版本号与更新日期（不得出错）</a></li><li><a href="#5-1-为什么这一步最要紧">5.1 为什么这一步最要紧</a></li><li><a href="#5-2-三处界面都必须显示版本号-更新日期">5.2 三处界面都必须显示版本号 + 更新日期</a></li><li><a href="#5-3-一致性检查脚本-只读-不改文件">5.3 一致性检查脚本（只读，不改文件）</a></li><li><a href="#5-4-同步安装脚本与用户协议">5.4 同步安装脚本与用户协议</a></li><li><a href="#5-5-目检">5.5 目检</a></li><li><a href="#6-第四步-打包-exe-安装包-便携包">6. 第四步：打包（exe + 安装包 + 便携包）</a></li><li><a href="#6-1-版本后缀">6.1 版本后缀</a></li><li><a href="#6-2-清理环境-必做">6.2 清理环境（必做）</a></li><li><a href="#6-3-pyinstaller-onedir">6.3 PyInstaller（onedir）</a></li><li><a href="#6-4-沙箱-appdata-自测">6.4 沙箱 APPDATA 自测</a></li><li><a href="#6-5-交付三件套">6.5 交付三件套</a></li><li><a href="#6-6-复核">6.6 复核</a></li><li><a href="#6-7-清理与归档">6.7 清理与归档</a></li><li><a href="#7-收尾自检清单">7. 收尾自检清单</a></li><li><a href="#8-禁止事项">8. 禁止事项</a></li><li><a href="#9-常见坑速查">9. 常见坑速查</a></li><li><a href="#10-配套文件位置">10. 配套文件位置</a></li></ol></details><h1 id="td-new-version-技能说明-发版收尾流程">TD-new-version 技能说明（发版收尾流程）</h1>
+<blockquote><p>这份文档说明 <code>td-new-version</code> 这个技能<strong>要求什么、每一步做什么、怎么验收</strong>。 技能本体在 <code>.dsh/skills/td-new-version/SKILL.md</code>（本机技能，<code>.dsh/</code> 已在 <code>.gitignore</code> 里，不进版本库）。 本文档是它的「需求说明书」，改技能时同步改这里。</p></blockquote>
+<hr />
+<h2 id="0-一句话">0. 一句话</h2>
+<p><strong>当当前版本的开发已经完成时，运行这个技能，把这个版本的更新日志写对、把版本号与更新日期核对到不出错、然后把软件打成 exe 和安装包交付出去。</strong></p>
+<hr />
+<h2 id="1-技能身份">1. 技能身份</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">项</th><th style="text-align:left">值</th></tr></thead><tbody><tr><td style="text-align:left">技能名</td><td style="text-align:left"><code>td-new-version</code></td></tr><tr><td style="text-align:left">目录</td><td style="text-align:left"><code>.dsh/skills/td-new-version/SKILL.md</code></td></tr><tr><td style="text-align:left">触发时机</td><td style="text-align:left">用户说「这一版做完了 / 要发版 / 要出安装包 / 整理更新日志 / 核对版本号」</td></tr><tr><td style="text-align:left">不做什么</td><td style="text-align:left">不自动提升版本号，不编造更新日志，不删历史交付</td></tr></tbody></table></div>
+<h3 id="为什么名字是-td-new-version-而不是-td-new-version">为什么名字是 <code>td-new-version</code> 而不是 <code>TD-new-version</code></h3>
+<p>DSH 的技能名只允许 kebab-case（小写字母、数字、连字符），大写会被<strong>静默忽略</strong> —— 技能目录能建好，但永远不会出现在技能列表里。所以口语里说「TD-new-version」，落盘必须是 <code>td-new-version</code>。</p>
+<hr />
+<h2 id="2-四步流程总览">2. 四步流程总览</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">步骤</th><th style="text-align:left">做什么</th><th style="text-align:left">出口条件</th></tr></thead><tbody><tr><td style="text-align:left">一、整理</td><td style="text-align:left">把本版本<strong>实际完成</strong>的事收集出来，按新增 / 变更 / 修复 / 说明归类</td><td style="text-align:left">条目都来自可验证的来源，不是编的</td></tr><tr><td style="text-align:left">二、写日志</td><td style="text-align:left">更新应用内 <code>changelog.py</code> + 生成 <code>update log/&lt;版本&gt;.txt</code> + 同步 README / success.md</td><td style="text-align:left">两处日志内容一致，测试数量对得上</td></tr><tr><td style="text-align:left">三、核对</td><td style="text-align:left">检查启动画面 / 关于对话框 / 设置页的版本号与更新日期，跑一致性检查</td><td style="text-align:left"><code>check_release_consistency.py</code> 退出码 0</td></tr><tr><td style="text-align:left">四、打包</td><td style="text-align:left">PyInstaller 出 exe，NSIS 出安装包，压便携 zip，全部进 <code>release/</code></td><td style="text-align:left"><code>--artifacts</code> 检查退出码 0，沙箱自测 <code>EXIT=0</code></td></tr></tbody></table></div>
+<p><strong>顺序不能颠倒</strong>：版本号检查不过，不许打包。</p>
+<hr />
+<h2 id="3-第一步-整理本版本做了什么">3. 第一步：整理本版本做了什么</h2>
+<h3 id="3-1-先确定-当前版本到底是什么">3.1 先确定「当前版本到底是什么」</h3>
+<p>版本真源只有一处：<code>campus_planner/core.py</code> 的 <code>APP_VERSION</code>，界面上的更新日期是同文件的 <code>APP_RELEASE_DATE</code>。</p>
+<pre><code class="language-bat">py -c &quot;from campus_planner import core; print(core.APP_VERSION); print(core.APP_RELEASE_DATE)&quot;</code></pre>
+<p><strong>不自动升版本。</strong> 用户只说「这版做完了」就保持现值；只有用户明确说「下一个版本 / 升到 Beta 1.6」才改这两个常量。</p>
+<p>开工前做两件事：</p>
+<pre><code class="language-bat">py backup.py pre-td-new-version-&lt;版本号，空格换成-&gt;
+py -m unittest discover -s tests -q</code></pre>
+<h3 id="3-2-素材来源优先级">3.2 素材来源优先级</h3>
+<ol><li>当前会话里用户明确提出的需求与修复；</li></ol>
+<ol><li><code>git log --oneline</code> 与 <code>git diff</code>（本版本开发以来的提交）；</li></ol>
+<ol><li><code>campus_planner/changelog.py</code> 里已有的 <code>RELEASES</code> 草稿；</li></ol>
+<ol><li><code>docs/</code> 下计划文档（如 <code>docs/beta-1.6-plan.md</code>）里<strong>已经实现</strong>的部分；</li></ol>
+<ol><li><code>backup/</code> 里本版本开发前的快照（对比差异）。</li></ol>
+<h3 id="3-3-硬性要求-区分-已做完-与-计划做">3.3 硬性要求：区分「已做完」与「计划做」</h3>
+<p>计划文档里的条目，只有能在代码里验证到才算数。没实现的不许写成已完成。 这是发版日志最容易出的错 —— 写得漂亮但有一半没做，用户装上就发现对不上。</p>
+<h3 id="3-4-写法">3.4 写法</h3>
+<ul><li>每条写「用户能感知的行为」，不写「改了某个函数」；</li></ul>
+<ul><li>✅「待办支持每日 / 每周 / 一次性三种类型」</li></ul>
+<ul><li>❌「新增 Task dataclass」</li></ul>
+<ul><li>条目用 <code>&lt;b&gt;关键短语&lt;/b&gt;</code> 标粗体（应用内会渲染）；</li></ul>
+<ul><li>不加 emoji —— Microsoft YaHei 会渲染成方框。</li></ul>
+<hr />
+<h2 id="4-第二步-更新两处更新日志">4. 第二步：更新两处更新日志</h2>
+<h3 id="4-1-应用内更新日志-campus_planner-changelog-py">4.1 应用内更新日志 <code>campus_planner/changelog.py</code></h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">要求</th><th style="text-align:left">细节</th></tr></thead><tbody><tr><td style="text-align:left">位置</td><td style="text-align:left">当前版本必须是 <code>RELEASES</code> 的<strong>第一项</strong>（<code>latest()</code> 取第一项）</td></tr><tr><td style="text-align:left">版本号</td><td style="text-align:left">与 <code>core.APP_VERSION</code> <strong>完全一致</strong>（<code>Beta 1.6</code>，带空格；不是 <code>Beta1.6</code>）</td></tr><tr><td style="text-align:left">日期</td><td style="text-align:left">与 <code>core.APP_RELEASE_DATE</code> 一致，格式 <code>YYYY-MM-DD</code></td></tr><tr><td style="text-align:left">分类标签</td><td style="text-align:left">只能用 <code>TAG_COLORS</code> 里已有的键：新增 / 变更 / 修复 / 移除 / 说明</td></tr><tr><td style="text-align:left">排版</td><td style="text-align:left">沿用「拾光 ShiGuang」式：版本号 + 日期 + 一句话标题、slogan、分类标签 + 列表</td></tr><tr><td style="text-align:left">重复</td><td style="text-align:left">已有草稿就用事实校正，<strong>不重复堆叠</strong></td></tr></tbody></table></div>
+<blockquote><p><strong>有测试盯着</strong>：<code>tests/test_tasks.py</code> 断言 <code>changelog.latest().version == core.APP_VERSION</code>。 改了 <code>APP_VERSION</code> 忘改 changelog，测试立刻红。</p></blockquote>
+<h3 id="4-2-update-log-目录的-txt">4.2 <code>update log/</code> 目录的 txt</h3>
+<p>一个版本一个 txt，文件名是版本号去掉空格：<code>update log/Beta1.6.txt</code>。</p>
+<p><strong>必须用模块自己生成</strong>，与应用内保持一致：</p>
+<pre><code class="language-bat">py -c &quot;from pathlib import Path; from campus_planner import changelog; v=changelog.latest(); (Path(&#x27;update log&#x27;)/(v.version.replace(&#x27; &#x27;,&#x27;&#x27;)+&#x27;.txt&#x27;)).write_text(changelog.release_plain_text(v), encoding=&#x27;utf-8&#x27;)&quot;</code></pre>
+<p>命令永远作用于「当前版本」，不需要手改版本号，也就不会写错文件名。</p>
+<p>输出格式（<code>release_plain_text</code>）：标题行 → <code>发布日期：…</code> → headline → slogan → <code>【分类】</code> → <code>- 条目</code>。 <code>&lt;b&gt;</code> 与反引号会被自动剥掉。</p>
+<h3 id="4-3-同步文档">4.3 同步文档</h3>
+<ul><li><code>README.md</code>：当前版本号与日期、功能清单、安装说明里的文件名、测试数量；</li></ul>
+<ul><li><code>success.md</code>：当前版本、版本沿革、测试数量。</li></ul>
+<p>测试数量是<strong>现场数的</strong>，不手写：</p>
+<pre><code class="language-bat">py -c &quot;import unittest; l=unittest.TestLoader(); print(l.discover(&#x27;tests&#x27;, top_level_dir=&#x27;tests&#x27;).countTestCases())&quot;</code></pre>
+<p><code>tests/test_regression_debt.py</code> 的 <code>TestDocsTestCount</code> 会现场数一遍并断言 README 与 success.md 两处都对得上。</p>
+<hr />
+<h2 id="5-第三步-核对版本号与更新日期-不得出错">5. 第三步：核对版本号与更新日期（不得出错）</h2>
+<h3 id="5-1-为什么这一步最要紧">5.1 为什么这一步最要紧</h3>
+<p>版本号散落在十几个地方。手工改漏一处，就会装出「界面说 1.6、安装包说 1.5」这种事故 —— 用户装上看到的版本对不上，比不更新还糟。</p>
+<h3 id="5-2-三处界面都必须显示版本号-更新日期">5.2 三处界面都必须显示版本号 + 更新日期</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">位置</th><th style="text-align:left">文件</th><th style="text-align:left">当前写法</th></tr></thead><tbody><tr><td style="text-align:left">启动画面</td><td style="text-align:left"><code>campus_planner/splash.py</code></td><td style="text-align:left"><code>f&quot;{core.APP_VERSION}  ·  {core.APP_RELEASE_DATE}&quot;</code></td></tr><tr><td style="text-align:left">关于对话框</td><td style="text-align:left"><code>campus_planner/about_dialogs.py</code></td><td style="text-align:left">hero 行版本 + 日期；信息表两行「版本」「发布日期」</td></tr><tr><td style="text-align:left">设置页</td><td style="text-align:left"><code>campus_planner/pages/settings.py</code></td><td style="text-align:left"><code>f&quot;版本 {core.APP_VERSION} · 更新于 {core.APP_RELEASE_DATE} · {core.APP_NAME}&quot;</code></td></tr></tbody></table></div>
+<blockquote><p><strong>设置页这一行原本只写了版本号、漏了更新日期</strong>，2026-12-07 已补齐。 补齐的同时暴露了更重要的问题：<strong>这三处一旦有人写成硬编码字符串，下一次发版就会漏改</strong>。 所以检查规则是 —— 必须确认它们引用 <code>core.APP_VERSION</code> / <code>core.APP_RELEASE_DATE</code>，而不是写死文字。</p></blockquote>
+<h3 id="5-3-一致性检查脚本-只读-不改文件">5.3 一致性检查脚本（只读，不改文件）</h3>
+<pre><code class="language-bat">py tools/check_release_consistency.py</code></pre>
+<p>它把「不该错的地方」列成一张表逐条核对：</p>
+<ul><li>版本真源（<code>APP_VERSION</code> 非空、<code>APP_RELEASE_DATE</code> 是 <code>YYYY-MM-DD</code>）；</li></ul>
+<ul><li>三处界面是否引用了两个常量；</li></ul>
+<ul><li>应用内更新日志：首项版本号 / 日期与真源一致、有内容分类、无重复版本、有标题与 slogan；</li></ul>
+<ul><li><code>update log/&lt;版本后缀&gt;.txt</code>：存在、首行含版本号、第二行含日期、内容不是空壳；</li></ul>
+<ul><li><code>installer/TonyDash.nsi</code>：<code>APP_VERSION</code> / <code>APP_EXE</code> / <code>OutFile</code> 三个宏一致，<strong>且仍是 UTF-8 带 BOM</strong>；</li></ul>
+<ul><li><code>installer/make_eula.py</code>：正文「版本：」「更新日期：」两行都对；</li></ul>
+<ul><li><code>installer/sync_version.py --check</code> 通过；</li></ul>
+<ul><li><code>README.md</code> / <code>success.md</code>：提到当前版本号与日期，测试数量与实际一致。</li></ul>
+<p>退出码 0 = 全部一致；非 0 = 逐条打印 <code>[FAIL]</code>，修完再往下走。</p>
+<p><strong>这一步不过，不许打包。</strong></p>
+<h3 id="5-4-同步安装脚本与用户协议">5.4 同步安装脚本与用户协议</h3>
+<pre><code class="language-bat">py installer/sync_version.py</code></pre>
+<p>它把 <code>core.APP_VERSION</code> 写进 <code>installer/TonyDash.nsi</code>（注释行 / <code>APP_VERSION</code> / <code>APP_EXE</code> / <code>APP_SRC</code> / <code>OutFile</code> / <code>VIProductVersion</code> / 两个 <code>VIAddVersionKey</code>）和 <code>installer/make_eula.py</code> 的「版本：」行。 脚本用 <code>newline=&quot;&quot;</code> 读写，保留原换行符。</p>
+<p><strong>但它不管「更新日期」</strong> —— <code>installer/make_eula.py</code> 里的 <code>更新日期：2026-11-05</code> 这一行要<strong>手改</strong>，否则用户协议里写的还是上一个版本的日子。改完重新生成：</p>
+<pre><code class="language-bat">py installer/make_eula.py</code></pre>
+<h3 id="5-5-目检">5.5 目检</h3>
+<p>把关于对话框与更新日志弹窗渲染成截图，确认版本号无多余空格、无方框、无溢出、无截断，当前版本在最上方。启动画面与设置页同样要看一眼。</p>
+<hr />
+<h2 id="6-第四步-打包-exe-安装包-便携包">6. 第四步：打包（exe + 安装包 + 便携包）</h2>
+<h3 id="6-1-版本后缀">6.1 版本后缀</h3>
+<p><code>Beta 1.6</code> → <code>Beta1.6</code>。<strong>从 <code>core.APP_VERSION</code> 生成，不手写</strong>：</p>
+<pre><code class="language-bat">py -c &quot;from campus_planner import core; print(core.APP_VERSION.replace(&#x27; &#x27;,&#x27;&#x27;))&quot;</code></pre>
+<h3 id="6-2-清理环境-必做">6.2 清理环境（必做）</h3>
+<p><code>campus_planner/_data/</code> 里可能含已安装的 OCR runtime（约 114 MB），不打理会让包胖到 178 MB。</p>
+<p>打包前临时移走，打完移回。</p>
+<h3 id="6-3-pyinstaller-onedir">6.3 PyInstaller（onedir）</h3>
+<p><strong>用 onedir，不用 onefile</strong> —— 当前环境下 onefile 会因临时解包 / 子进程限制失败。</p>
+<p>要排除的重依赖：<code>onnxruntime</code>、<code>rapidocr_onnxruntime</code>、<code>cv2</code>、<code>torch</code>、<code>torchvision</code>、<code>llvmlite</code>、<code>numba</code>、<code>scipy</code>、<code>matplotlib</code>、<code>IPython</code>。 OCR 组件是运行时另装的，不打进包。</p>
+<p>构建后确认：<code>dist/&lt;名字&gt;/&lt;名字&gt;.exe</code> 存在、<code>_internal/</code> 存在、<code>_internal/assets/</code> 含 <code>app_256.png</code> / <code>github_avatar.png</code> / <code>github_logo.png</code>。</p>
+<h3 id="6-4-沙箱-appdata-自测">6.4 沙箱 APPDATA 自测</h3>
+<p>用独立 APPDATA 跑打包后的 exe <code>--selftest</code>，必须 <code>EXIT=0</code> 且生成三张 selftest 截图。 这是为了验证不是「源码能跑、打包不能跑」。</p>
+<blockquote><p>环境提示：DSH 沙箱是 Low 完整性标签，NSIS / Windows Installer 往 <code>%TEMP%</code> 写文件常报「Error writing temporary file」。 那是沙箱限制，不是包坏了 —— 用重建法绕过（旧目录 <code>mv</code> 走 → <code>mkdir</code> → <code>cp</code> 回 → 核对文件数 → 删旧目录），最终在真机复验。</p></blockquote>
+<h3 id="6-5-交付三件套">6.5 交付三件套</h3>
+<pre><code>release/
+  TonyDash学习终端-&lt;版本后缀&gt;/
+    TonyDash学习终端-&lt;版本后缀&gt;.exe
+    _internal/
+  TonyDash学习终端-&lt;版本后缀&gt;-Setup.exe
+  TonyDash学习终端-&lt;版本后缀&gt;.zip</code></pre>
+<p><strong>先拷 onedir 目录，再 makensis</strong> —— NSIS 从 <code>..\release\TonyDash学习终端-&lt;版本后缀&gt;</code> 取源文件，顺序反了会打出一个空包。</p>
+<p><code>release/</code> 里已有历史版本（Beta1.0–1.5），<strong>保留旧的，只新增当前版本</strong>。</p>
+<p>zip 内含一层版本目录 + <code>_internal/</code>，与历史版本结构一致。</p>
+<h3 id="6-6-复核">6.6 复核</h3>
+<pre><code class="language-bat">py tools/check_release_consistency.py --artifacts</code></pre>
+<p>额外查：release 里的 onedir 目录、exe、<code>_internal/</code>、安装包、便携 zip 是否存在，安装包体积是否正常。</p>
+<h3 id="6-7-清理与归档">6.7 清理与归档</h3>
+<p>删 <code>build/</code>、临时截图、<code>tests/_release_appdata</code>；把 <code>_data.bak</code> 移回；<code>py backup.py final-&lt;版本后缀&gt;</code>。</p>
+<p>git 提交<strong>必须显式列路径</strong> —— <code>git add -A</code> 会遍历 <code>backup/</code> / <code>dist/</code> / <code>release/</code> 成千上万份历史副本而卡死。</p>
+<hr />
+<h2 id="7-收尾自检清单">7. 收尾自检清单</h2>
+<p>全部满足才算完成：</p>
+<ul><li>[ ] <code>py -m unittest discover -s tests -q</code> 全绿，条数与 README / success.md 写的数字一致</li></ul>
+<ul><li>[ ] <code>py main.py --selftest</code> 输出 <code>SELFTEST OK</code></li></ul>
+<ul><li>[ ] <code>py tools/check_release_consistency.py</code> 退出码 0</li></ul>
+<ul><li>[ ] 启动画面 / 关于对话框 / 设置页：版本号与更新日期都对得上 <code>core.py</code></li></ul>
+<ul><li>[ ] 应用内更新日志首项是当前版本；<code>update log/&lt;版本后缀&gt;.txt</code> 已生成</li></ul>
+<ul><li>[ ] <code>py installer/sync_version.py --check</code> 通过；用户协议里的「更新日期」已手改</li></ul>
+<ul><li>[ ] <code>release/</code> 下有 onedir 目录 + Setup.exe + zip；沙箱 APPDATA 跑 exe <code>--selftest</code> 是 <code>EXIT=0</code></li></ul>
+<ul><li>[ ] <code>py tools/check_release_consistency.py --artifacts</code> 退出码 0</li></ul>
+<ul><li>[ ] <code>py backup.py final-&lt;版本后缀&gt;</code> 已执行；改动已提交</li></ul>
+<hr />
+<h2 id="8-禁止事项">8. 禁止事项</h2>
+<ul><li><strong>不自动提升版本号</strong>；用户没说「下一个版本」就保持 <code>APP_VERSION</code> / <code>APP_RELEASE_DATE</code> 现值。</li></ul>
+<ul><li>不编造更新日志，不把「计划做」写成「已完成」。</li></ul>
+<ul><li>不为了通过测试删测试或改断言。</li></ul>
+<ul><li>不在 <code>release/</code> 里删掉历史版本交付。</li></ul>
+<ul><li>不只拷 exe —— <code>_internal/</code> 是运行必需。</li></ul>
+<ul><li>不用 onefile。</li></ul>
+<ul><li>不在没备份的情况下批量改代码。</li></ul>
+<ul><li><strong>不在一致性检查失败时继续打包。</strong></li></ul>
+<hr />
+<h2 id="9-常见坑速查">9. 常见坑速查</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">症状</th><th style="text-align:left">原因</th><th style="text-align:left">处理</th></tr></thead><tbody><tr><td style="text-align:left">界面是新版本、安装包还是旧版本</td><td style="text-align:left">忘了 <code>py installer/sync_version.py</code></td><td style="text-align:left">跑该脚本，再 <code>--check</code> 确认</td></tr><tr><td style="text-align:left">用户协议里的日期还是旧的</td><td style="text-align:left"><code>sync_version</code> 只同步「版本：」行</td><td style="text-align:left">手改 <code>installer/make_eula.py</code> 的「更新日期：」行并重新生成</td></tr><tr><td style="text-align:left">git 里整个文件显示全量改动</td><td style="text-align:left">用 <code>Path.write_text</code> 写回，Windows 上 CRLF 被改成 LF</td><td style="text-align:left">用 <code>open(..., newline=&quot;&quot;)</code> 读写；或 <code>git diff --ignore-cr-at-eol</code> 确认真实改动</td></tr><tr><td style="text-align:left"><code>makensis</code> 报 "Bad text encoding"</td><td style="text-align:left">nsi 丢了 UTF-8 BOM</td><td style="text-align:left">恢复 BOM 后再打包</td></tr><tr><td style="text-align:left">包体积暴涨到 178 MB+</td><td style="text-align:left">打包时 <code>campus_planner/_data/</code> 没移走</td><td style="text-align:left">移走 <code>_data</code> 再打包，打完移回</td></tr><tr><td style="text-align:left">装到一半报「Error writing temporary file」</td><td style="text-align:left">DSH 沙箱 Low 完整性标签</td><td style="text-align:left">用重建法绕过；真机复验</td></tr><tr><td style="text-align:left">改了测试数量但测试红了</td><td style="text-align:left">README / success.md 里的数字没跟着改</td><td style="text-align:left">现场数一遍再改两处</td></tr><tr><td style="text-align:left">安装包打出来是空的</td><td style="text-align:left">先 makensis 后拷 onedir 目录</td><td style="text-align:left">先拷目录，再 makensis</td></tr></tbody></table></div>
+<hr />
+<h2 id="10-配套文件位置">10. 配套文件位置</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">文件</th><th style="text-align:left">作用</th></tr></thead><tbody><tr><td style="text-align:left"><code>.dsh/skills/td-new-version/SKILL.md</code></td><td style="text-align:left">技能本体（模型读的那份）</td></tr><tr><td style="text-align:left"><code>tools/check_release_consistency.py</code></td><td style="text-align:left">一致性检查脚本（只读）</td></tr><tr><td style="text-align:left"><code>campus_planner/changelog.py</code></td><td style="text-align:left">应用内更新日志数据源（<code>Release</code> / <code>RELEASES</code> / <code>TAG_COLORS</code>）</td></tr><tr><td style="text-align:left"><code>update log/</code></td><td style="text-align:left">每版本一个 txt，由 <code>changelog.release_plain_text</code> 生成</td></tr><tr><td style="text-align:left"><code>installer/sync_version.py</code></td><td style="text-align:left">版本号同步到 nsi 与用户协议（真源 = <code>core.APP_VERSION</code>）</td></tr><tr><td style="text-align:left"><code>installer/make_eula.py</code></td><td style="text-align:left">用户协议正文（「版本：」「更新日期：」两行在此）</td></tr><tr><td style="text-align:left"><code>installer/TonyDash.nsi</code></td><td style="text-align:left">NSIS 安装脚本（UTF-8 带 BOM）</td></tr><tr><td style="text-align:left"><code>campus_planner/splash.py</code> / <code>about_dialogs.py</code> / <code>pages/settings.py</code></td><td style="text-align:left">三处显示版本号与更新日期的界面</td></tr></tbody></table></div>
+<footer>由 <code>tools/build_docs_html.py</code> 从 Markdown 自动生成 · 源码为准</footer>
+</main>
+</body>
+</html>
